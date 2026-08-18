@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web AI Mobile OS</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background-color: #f7f7f7; }
+  
+  /* 全屏应用容器 */
+  #app { width: 100vw; height: 100vh; position: relative; overflow: hidden; }
+  
+  /* 视图基类 */
+  .view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #fff; transform: translateX(100%); transition: transform 0.25s ease-in-out; display: flex; flex-direction: column; z-index: 1; }
+  .view.active { transform: translateX(0); z-index: 10; }
+  
+  /* 导航栏 */
+  .nav-bar { height: 50px; background: #ededed; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #d9d9d9; flex-shrink: 0; }
+  .nav-bar .back-btn, .nav-bar .action-btn { color: #07c160; font-size: 16px; cursor: pointer; user-select: none; }
+  .nav-bar .title { font-weight: 600; font-size: 17px; color: #000; }
+
+  /* 桌面视图 */
+  #desktop { background: linear-gradient(135deg, #2c3e50 0%, #000000 100%); padding: 40px 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; align-content: start; transform: translateX(0); z-index: 1; }
+  .app-icon { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+  .app-icon .icon { width: 60px; height: 60px; border-radius: 14px; margin-bottom: 8px; display: flex; justify-content: center; align-items: center; font-size: 28px; color: white; }
+  .app-icon .label { color: #fff; font-size: 12px; }
+  .bg-wechat { background: #07c160; }
+  .bg-settings { background: #636e72; }
+
+  /* 微信主界面（包含选项卡） */
+  .tab-content { flex: 1; overflow-y: auto; background: #f7f7f7; }
+  .tab-bar { height: 55px; background: #f7f7f7; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-around; align-items: center; flex-shrink: 0; }
+  .tab-item { display: flex; flex-direction: column; align-items: center; color: #999; font-size: 11px; cursor: pointer; }
+  .tab-item.active { color: #07c160; }
+  .tab-item .tab-icon { font-size: 20px; margin-bottom: 2px; }
+
+  /* 列表项样式 */
+  .list-item { display: flex; align-items: center; padding: 12px 15px; background: #fff; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+  .list-item:active { background: #ececec; }
+  .list-item .avatar { width: 45px; height: 45px; border-radius: 6px; background: #07c160; color: white; display: flex; justify-content: center; align-items: center; font-size: 20px; font-weight: bold; margin-right: 12px; flex-shrink: 0; }
+  .list-item .info { flex: 1; overflow: hidden; }
+  .list-item .name { font-size: 16px; color: #000; margin-bottom: 4px; }
+  .list-item .desc { font-size: 13px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* 聊天窗口 */
+  #chatRoom { background: #f3f3f3; }
+  .chat-history { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 15px; }
+  .message { display: flex; max-width: 85%; }
+  .message.user { align-self: flex-end; flex-direction: row-reverse; }
+  .message.bot { align-self: flex-start; }
+  .msg-avatar { width: 38px; height: 38px; border-radius: 4px; background: #ccc; flex-shrink: 0; display: flex; justify-content: center; align-items: center; color: white; font-weight: bold; }
+  .message.user .msg-avatar { background: #007aff; }
+  .message.bot .msg-avatar { background: #07c160; }
+  .bubble { padding: 10px 14px; border-radius: 8px; font-size: 15px; line-height: 1.4; word-break: break-all; margin: 0 10px; }
+  .message.user .bubble { background: #95ec69; color: #000; }
+  .message.bot .bubble { background: #fff; color: #000; }
+
+  .chat-input-area { background: #f6f6f6; border-top: 1px solid #e5e5e5; padding: 10px 15px; display: flex; gap: 10px; align-items: center; }
+  .chat-input-area textarea { flex: 1; border: 1px solid #ddd; border-radius: 4px; padding: 8px; font-size: 15px; resize: none; max-height: 80px; outline: none; }
+  .send-btn { background: #07c160; color: white; border: none; border-radius: 4px; padding: 8px 16px; font-size: 15px; cursor: pointer; }
+
+  /* 表单与设置 */
+  .form-container { padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+  .form-group label { display: block; font-size: 14px; color: #666; margin-bottom: 6px; }
+  .form-group input, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 15px; outline: none; }
+  .form-group textarea { height: 100px; resize: vertical; }
+  .submit-btn { width: 100%; background: #07c160; color: white; border: none; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- 桌面 -->
+  <div id="desktop" class="view active">
+    <div class="app-icon" onclick="openView('wechatView')">
+      <div class="icon bg-wechat">💬</div>
+      <div class="label">微信</div>
+    </div>
+    <div class="app-icon" onclick="openView('settingsView')">
+      <div class="icon bg-settings">⚙️</div>
+      <div class="label">设置</div>
+    </div>
+  </div>
+
+  <!-- 微信主界面 -->
+  <div id="wechatView" class="view">
+    <div class="nav-bar">
+      <div class="back-btn" onclick="openView('desktop')">＜ 桌面</div>
+      <div class="title" id="wechatTitle">微信</div>
+      <div class="action-btn" onclick="openView('addContactView')">＋添加</div>
+    </div>
+
+    <!-- 消息列表页 -->
+    <div id="tabChats" class="tab-content">
+      <div id="chatListContainer"></div>
+    </div>
+
+    <!-- 通讯录页 -->
+    <div id="tabContacts" class="tab-content" style="display: none;">
+      <div id="contactListContainer"></div>
+    </div>
+
+    <!-- 微信底部 Tab 栏 -->
+    <div class="tab-bar">
+      <div class="tab-item active" onclick="switchTab('chats')">
+        <div class="tab-icon">💬</div>
+        <div>微信</div>
+      </div>
+      <div class="tab-item" onclick="switchTab('contacts')">
+        <div class="tab-icon">👥</div>
+        <div>通讯录</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加联系人界面 -->
+  <div id="addContactView" class="view">
+    <div class="nav-bar">
+      <div class="back-btn" onclick="openView('wechatView')">取消</div>
+      <div class="title">添加新角色</div>
+      <div></div>
+    </div>
+    <div class="form-container">
+      <div class="form-group">
+        <label>角色名字</label>
+        <input type="text" id="newContactName" placeholder="例如：猫娘、诸葛亮、AI助手">
+      </div>
+      <div class="form-group">
+        <label>角色人设 / System Prompt</label>
+        <textarea id="newContactPersona" placeholder="设定角色的说话风格、性格、背景。例如：你是一只说话总带'喵'的傲娇猫娘，对主人非常忠诚。"></textarea>
+      </div>
+      <button class="submit-btn" onclick="addContact()">保存联系人</button>
+    </div>
+  </div>
+
+  <!-- 聊天窗口 -->
+  <div id="chatRoom" class="view">
+    <div class="nav-bar">
+      <div class="back-btn" onclick="openView('wechatView')">＜ 微信</div>
+      <div class="title" id="chatRoomTitle">聊天</div>
+      <div></div>
+    </div>
+    <div class="chat-history" id="chatHistory"></div>
+    <div class="chat-input-area">
+      <textarea id="msgInput" rows="1" placeholder="发送消息..."></textarea>
+      <button class="send-btn" onclick="sendMessage()">发送</button>
+    </div>
+  </div>
+
+  <!-- 系统设置界面 -->
+  <div id="settingsView" class="view">
+    <div class="nav-bar">
+      <div class="back-btn" onclick="openView('desktop')">＜ 桌面</div>
+      <div class="title">API 设置</div>
+      <div></div>
+    </div>
+    <div class="form-container">
+      <div class="form-group">
+        <label>API Key</label>
+        <input type="password" id="apiKeyInput" placeholder="sk-xxxxxxxxxxxxxxxx">
+      </div>
+      <div class="form-group">
+        <label>API 基础地址 (Base URL)</label>
+        <input type="text" id="apiUrlInput" placeholder="https://api.openai.com/v1/chat/completions">
+      </div>
+      <div class="form-group">
+        <label>模型名称 (Model)</label>
+        <input type="text" id="apiModelInput" placeholder="gpt-3.5-turbo 或 gpt-4o 等">
+      </div>
+      <button class="submit-btn" onclick="saveSettings()">保存配置</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 全局数据状态
+  let contacts = [];
+  let currentContactId = null;
+
+  // 初始化加载
+  document.addEventListener('DOMContentLoaded', () => {
+    loadSettings();
+    loadContacts();
+    renderContacts();
+    renderChats();
+  });
+
+  // 页面导航控制
+  function openView(viewId) {
+    document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+  }
+
+  // 微信 Tab 切换
+  function switchTab(tabName) {
+    const tabs = document.querySelectorAll('.tab-item');
+    tabs.forEach(t => t.classList.remove('active'));
+    
+    if (tabName === 'chats') {
+      tabs[0].classList.add('active');
+      document.getElementById('tabChats').style.display = 'block';
+      document.getElementById('tabContacts').style.display = 'none';
+      document.getElementById('wechatTitle').innerText = '微信';
+      renderChats();
+    } else {
+      tabs[1].classList.add('active');
+      document.getElementById('tabChats').style.display = 'none';
+      document.getElementById('tabContacts').style.display = 'block';
+      document.getElementById('wechatTitle').innerText = '通讯录';
+      renderContacts();
+    }
+  }
+
+  // 本地存储管理 - 设置
+  function loadSettings() {
+    document.getElementById('apiKeyInput').value = localStorage.getItem('apiKey') || '';
+    document.getElementById('apiUrlInput').value = localStorage.getItem('apiUrl') || 'https://api.openai.com/v1/chat/completions';
+    document.getElementById('apiModelInput').value = localStorage.getItem('apiModel') || 'gpt-3.5-turbo';
+  }
+
+  function saveSettings() {
+    localStorage.setItem('apiKey', document.getElementById('apiKeyInput').value.trim());
+    localStorage.setItem('apiUrl', document.getElementById('apiUrlInput').value.trim());
+    localStorage.setItem('apiModel', document.getElementById('apiModelInput').value.trim());
+    alert('配置已保存！');
+    openView('desktop');
+  }
+
+  // 本地存储管理 - 联系人与聊天记录
+  function loadContacts() {
+    const data = localStorage.getItem('wechat_contacts');
+    if (data) {
+      contacts = JSON.parse(data);
+    } else {
+      // 默认初始角色
+      contacts = [{
+        id: 'default_1',
+        name: '小助手',
+        persona: '你是一个热心的AI助理，用简短友好的语言回答问题。',
+        history: []
+      }];
+      saveContacts();
+    }
+  }
+
+  function saveContacts() {
+    localStorage.setItem('wechat_contacts', JSON.stringify(contacts));
+  }
+
+  // 添加联系人
+  function addContact() {
+    const name = document.getElementById('newContactName').value.trim();
+    const persona = document.getElementById('newContactPersona').value.trim();
+
+    if (!name) {
+      alert('请输入角色名字');
+      return;
+    }
+
+    const newContact = {
+      id: 'contact_' + Date.now(),
+      name: name,
+      persona: persona || '你是一个友好的对话助手。',
+      history: []
+    };
+
+    contacts.push(newContact);
+    saveContacts();
+
+    // 清空输入框并返回
+    document.getElementById('newContactName').value = '';
+    document.getElementById('newContactPersona').value = '';
+    
+    switchTab('contacts');
+    openView('wechatView');
+  }
+
+  // 渲染通讯录
+  function renderContacts() {
+    const container = document.getElementById('contactListContainer');
+    container.innerHTML = '';
+
+    contacts.forEach(c => {
+      const item = document.createElement('div');
+      item.className = 'list-item';
+      item.onclick = () => openChatRoom(c.id);
+      item.innerHTML = `
+        <div class="avatar">${c.name[0]}</div>
+        <div class="info">
+          <div class="name">${c.name}</div>
+          <div class="desc">人设: ${c.persona}</div>
+        </div>
+      `;
+      container.appendChild(item);
+    });
+  }
+
+  // 渲染消息列表
+  function renderChats() {
+    const container = document.getElementById('chatListContainer');
+    container.innerHTML = '';
+
+    contacts.forEach(c => {
+      const lastMsg = c.history.length > 0 ? c.history[c.history.length - 1].text : '暂无消息';
+      const item = document.createElement('div');
+      item.className = 'list-item';
+      item.onclick = () => openChatRoom(c.id);
+      item.innerHTML = `
+        <div class="avatar">${c.name[0]}</div>
+        <div class="info">
+          <div class="name">${c.name}</div>
+          <div class="desc">${lastMsg}</div>
+        </div>
+      `;
+      container.appendChild(item);
+    });
+  }
+
+  // 打开具体聊天室
+  function openChatRoom(contactId) {
+    currentContactId = contactId;
+    const contact = contacts.find(c => c.id === contactId);
+    
+    document.getElementById('chatRoomTitle').innerText = contact.name;
+    renderMessages();
+    openView('chatRoom');
+  }
+
+  // 渲染聊天记录
+  function renderMessages() {
+    const historyContainer = document.getElementById('chatHistory');
+    historyContainer.innerHTML = '';
+    const contact = contacts.find(c => c.id === currentContactId);
+
+    contact.history.forEach(msg => {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `message ${msg.sender}`;
+      const avatarText = msg.sender === 'user' ? '我' : contact.name[0];
+      msgDiv.innerHTML = `
+        <div class="msg-avatar">${avatarText}</div>
+        <div class="bubble">${msg.text.replace(/\n/g, '<br>')}</div>
+      `;
+      historyContainer.appendChild(msgDiv);
+    });
+
+    historyContainer.scrollTop = historyContainer.scrollHeight;
+  }
+
+  // 发送消息并调用 API 角色扮演
+  async function sendMessage() {
+    const input = document.getElementById('msgInput');
+    const text = input.value.trim();
+    if (!text || !currentContactId) return;
+
+    const apiKey = localStorage.getItem('apiKey');
+    const apiUrl = localStorage.getItem('apiUrl') || 'https://api.openai.com/v1/chat/completions';
+    const apiModel = localStorage.getItem('apiModel') || 'gpt-3.5-turbo';
+
+    if (!apiKey) {
+      alert('请先在桌面【设置】中配置 API Key！');
+      return;
+    }
+
+    const contact = contacts.find(c => c.id === currentContactId);
+
+    // 1. 本地更新并渲染用户消息
+    contact.history.push({ sender: 'user', text: text });
+    saveContacts();
+    renderMessages();
+    input.value = '';
+
+    // 2. 构建包含 System Prompt (人设) 和历史上下文的请求 Payload
+    const messagesPayload = [
+      { role: "system", content: contact.persona }
+    ];
+
+    // 添加历史对话上下文（最多拉取最近 10 条）
+    const recentHistory = contact.history.slice(-10);
+    recentHistory.forEach(m => {
+      messagesPayload.push({
+        role: m.sender === 'user' ? 'user' : 'assistant',
+        content: m.text
+      });
+    });
+
+    try {
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: apiModel,
+          messages: messagesPayload
+        })
+      });
+
+      const data = await response.json();
+
+      if (data.error) {
+        throw new Error(data.error.message || '接口调用异常');
+      }
+
+      const botReply = data.choices[0].message.content;
+
+      // 3. 本地更新并渲染 AI 回复
+      contact.history.push({ sender: 'bot', text: botReply });
+      saveContacts();
+      renderMessages();
+
+    } catch (error) {
+      contact.history.push({ sender: 'bot', text: `❌ 出错了: ${error.message}` });
+      saveContacts();
+      renderMessages();
+    }
+  }
+
+  // 按 Enter 键发送消息
+  document.getElementById('msgInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+</script>
+</body>
+</html>
