@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<!-- 彻底解决 iOS 唤醒键盘放大页面，并开启顶部全屏安全区域适配 -->
+<!-- 彻底解决 iOS 唤醒键盘放大页面，顶部全屏安全区域适配，底部不做安全区适配 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>WaiWai phone</title>
 <link rel="apple-touch-icon" href="https://i.postimg.cc/mDxJCQYZ/IMG-3987.png">
@@ -20,7 +20,7 @@
   .view { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #fff; transform: translateX(100%); transition: transform 0.25s ease-in-out; display: flex; flex-direction: column; z-index: 1; }
   .view.active { transform: translateX(0); z-index: 10; }
   
-  /* --- 仅保留顶部刘海屏适配，底部完全不碰 --- */
+  /* --- 仅保留顶部刘海屏适配，底部完全不碰，删除所有bottom safe‑area --- */
   .nav-bar { 
     height: calc(50px + env(safe-area-inset-top)); 
     padding-top: env(safe-area-inset-top); 
@@ -45,7 +45,7 @@
 
   .tab-content { flex: 1; overflow-y: auto; background: #f7f7f7; -webkit-overflow-scrolling: touch; }
   
-  /* --- 底部完全恢复到最初的状态，没有任何上抬 --- */
+  /* --- 底部tab‑bar，完全移除safe‑area底部填充，固定高度55px，不随手势条抬高 --- */
   .tab-bar { 
     height: 55px; 
     background: #f7f7f7; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-around; align-items: center; flex-shrink: 0; 
@@ -73,7 +73,7 @@
   .message.user .bubble { background: #95ec69; color: #000; }
   .message.bot .bubble { background: #fff; color: #000; }
 
-  /* 底部聊天框完全恢复到最原始版本，只有 10px 15px 边距，无任何上抬 */
+  /* 聊天输入框，完全删除底部安全区，固定边距，不会被系统手势条额外抬高 */
   .chat-input-area { 
     background: #f6f6f6; border-top: 1px solid #e5e5e5; 
     padding: 10px 15px; 
@@ -82,7 +82,7 @@
   .chat-input-area textarea { flex: 1; border: 1px solid #ddd; border-radius: 4px; padding: 8px; font-size: 16px; resize: none; max-height: 80px; outline: none; }
   .send-btn { background: #07c160; color: white; border: none; border-radius: 4px; padding: 8px 16px; font-size: 16px; cursor: pointer; }
 
-  /* 表单页面完全恢复原样 */
+  /* 表单页面 */
   .form-container { padding: 20px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .form-group label { display: block; font-size: 14px; color: #666; margin-bottom: 6px; }
   .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 16px; outline: none; background: #fff; }
