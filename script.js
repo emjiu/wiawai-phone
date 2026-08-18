@@ -38,23 +38,57 @@ function openView(viewId) {
   }
 }
 
+// === 核心修改：动态切换顶部按钮功能 ===
 function switchTab(tabName) {
   const tabs = document.querySelectorAll('.tab-item');
   tabs.forEach(t => t.classList.remove('active'));
+  
+  const actionBtn = document.getElementById('wechatActionBtn');
   
   if (tabName === 'chats') {
     tabs[0].classList.add('active');
     document.getElementById('tabChats').style.display = 'block';
     document.getElementById('tabContacts').style.display = 'none';
     document.getElementById('wechatTitle').innerText = '微信';
+    // 在微信栏，点击+号发起聊天
+    actionBtn.innerText = '＋聊天';
+    actionBtn.onclick = openSelectContactView;
     renderChats();
   } else {
     tabs[1].classList.add('active');
     document.getElementById('tabChats').style.display = 'none';
     document.getElementById('tabContacts').style.display = 'block';
     document.getElementById('wechatTitle').innerText = '通讯录';
+    // 在通讯录栏，点击+号添加角色
+    actionBtn.innerText = '＋添加';
+    actionBtn.onclick = () => openContactForm();
     renderContacts();
   }
+}
+
+// === 核心修改：从通讯录选择角色发起聊天 ===
+function openSelectContactView() {
+  const container = document.getElementById('selectContactListContainer');
+  container.innerHTML = '';
+  contacts.forEach(c => {
+    const item = document.createElement('div');
+    item.className = 'list-item';
+    item.onclick = () => openChatRoom(c.id);
+    
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    if (c.avatar) avatar.innerHTML = `<img src="${c.avatar}" style="width:100%;height:100%;object-fit:cover;">`;
+    else avatar.innerText = c.name.charAt(0);
+    
+    const info = document.createElement('div');
+    info.className = 'info';
+    info.innerHTML = `<div class="name">${c.name}</div><div class="desc">${c.persona}</div>`;
+    
+    item.appendChild(avatar);
+    item.appendChild(info);
+    container.appendChild(item);
+  });
+  openView('selectContactView');
 }
 
 // === 系统美化功能 (Theme) ===
@@ -62,7 +96,6 @@ function loadTheme() {
   const savedWallpaper = localStorage.getItem('theme_wallpaper');
   if (savedWallpaper) applyThemeWallpaper(savedWallpaper);
   
-  // 字体从 IndexedDB 中异步加载
   loadCustomFontFromDB(); 
   
   const savedIcons = JSON.parse(localStorage.getItem('theme_icons') || '{}');
@@ -119,7 +152,7 @@ function resetThemeWallpaper() {
   applyThemeWallpaper(null);
 }
 
-// --- IndexedDB 字体数据库支持 (支持超大文件) ---
+// --- IndexedDB 字体数据库支持 ---
 const DB_NAME = 'WaiWaiDB';
 const DB_VERSION = 1;
 let currentFontUrl = null;
@@ -219,7 +252,6 @@ async function resetThemeFont() {
   applyThemeFont(null);
   document.getElementById('fontInput').value = '';
 }
-// --- 字体功能结束 ---
 
 const defaultApps = [
   { id: 'wechat', emoji: '💬', bg: 'bg-wechat' },
@@ -741,7 +773,6 @@ function updateSendButtonState() {
     input.disabled = false;
     btn.style.backgroundColor = '#07c160';
     
-    // 只有当聊天室是显示状态时，才自动聚焦，防止退出时页面乱跳
     if (document.getElementById('chatRoom').classList.contains('active')) {
         input.focus();
     }
