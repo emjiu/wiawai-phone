@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- 彻底解决 iOS 唤醒键盘放大页面的问题 -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>WaiWai phone</title>
 <link rel="apple-touch-icon" href="https://i.postimg.cc/mDxJCQYZ/IMG-3987.png">
 <meta name="apple-mobile-web-app-title" content="waiwai phone">
@@ -19,7 +20,7 @@
   
   .nav-bar { height: 50px; background: #ededed; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #d9d9d9; flex-shrink: 0; }
   .nav-bar .back-btn, .nav-bar .action-btn { color: #07c160; font-size: 16px; cursor: pointer; user-select: none; }
-  .nav-bar .title { font-weight: 600; font-size: 17px; color: #000; }
+  .nav-bar .title { font-weight: 600; font-size: 17px; color: #000; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 
   #desktop { background: linear-gradient(135deg, #2c3e50 0%, #000000 100%); padding: 40px 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; align-content: start; transform: translateX(0); z-index: 1; }
   .app-icon { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
@@ -29,7 +30,7 @@
   .bg-settings { background: #636e72; }
 
   .tab-content { flex: 1; overflow-y: auto; background: #f7f7f7; }
-  .tab-bar { height: 55px; background: #f7f7f7; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-around; align-items: center; flex-shrink: 0; }
+  .tab-bar { height: 55px; background: #f7f7f7; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-around; align-items: center; flex-shrink: 0; padding-bottom: env(safe-area-inset-bottom); }
   .tab-item { display: flex; flex-direction: column; align-items: center; color: #999; font-size: 11px; cursor: pointer; }
   .tab-item.active { color: #07c160; }
   .tab-item .tab-icon { font-size: 20px; margin-bottom: 2px; }
@@ -49,17 +50,19 @@
   .msg-avatar { width: 38px; height: 38px; border-radius: 4px; background: #ccc; flex-shrink: 0; display: flex; justify-content: center; align-items: center; color: white; font-weight: bold; overflow: hidden; }
   .message.user .msg-avatar { background: #007aff; }
   .message.bot .msg-avatar { background: #07c160; }
-  .bubble { padding: 10px 14px; border-radius: 8px; font-size: 15px; line-height: 1.4; word-break: break-all; margin: 0 10px; }
+  .bubble { padding: 10px 14px; border-radius: 8px; font-size: 16px; line-height: 1.4; word-break: break-all; margin: 0 10px; }
   .message.user .bubble { background: #95ec69; color: #000; }
   .message.bot .bubble { background: #fff; color: #000; }
 
-  .chat-input-area { background: #f6f6f6; border-top: 1px solid #e5e5e5; padding: 10px 15px; display: flex; gap: 10px; align-items: center; }
-  .chat-input-area textarea { flex: 1; border: 1px solid #ddd; border-radius: 4px; padding: 8px; font-size: 15px; resize: none; max-height: 80px; outline: none; }
+  .chat-input-area { background: #f6f6f6; border-top: 1px solid #e5e5e5; padding: 10px 15px; display: flex; gap: 10px; align-items: center; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  /* font-size 设为 16px 是防止 iOS 键盘自动放大的关键 */
+  .chat-input-area textarea { flex: 1; border: 1px solid #ddd; border-radius: 4px; padding: 8px; font-size: 16px; resize: none; max-height: 80px; outline: none; }
   .send-btn { background: #07c160; color: white; border: none; border-radius: 4px; padding: 8px 16px; font-size: 15px; cursor: pointer; }
 
-  .form-container { padding: 20px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; }
+  .form-container { padding: 20px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); }
   .form-group label { display: block; font-size: 14px; color: #666; margin-bottom: 6px; }
-  .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 15px; outline: none; background: #fff; }
+  /* font-size 设为 16px 也是为了防止 iOS 键盘放大 */
+  .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 16px; outline: none; background: #fff; }
   .form-group textarea { height: 80px; resize: vertical; }
   .submit-btn { width: 100%; background: #07c160; color: white; border: none; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; text-align: center; }
   .chat-btn { width: 100%; background: #007aff; color: white; border: none; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 5px; }
@@ -91,7 +94,8 @@
     <div class="nav-bar">
       <div class="back-btn" onclick="openView('desktop')">＜ 桌面</div>
       <div class="title" id="wechatTitle">微信</div>
-      <div class="action-btn" onclick="openContactForm()">＋添加</div>
+      <!-- 这个按钮的功能会根据当前Tab动态切换 -->
+      <div class="action-btn" id="wechatActionBtn" onclick="openSelectContactView()">＋聊天</div>
     </div>
     <div id="tabChats" class="tab-content"><div id="chatListContainer"></div></div>
     <div id="tabContacts" class="tab-content" style="display: none;"><div id="contactListContainer"></div></div>
@@ -105,7 +109,19 @@
     </div>
   </div>
 
-  <!-- 添加/修改联系人界面 -->
+  <!-- 选择联系人界面 (微信页面点击+聊天时弹出) -->
+  <div id="selectContactView" class="view">
+    <div class="nav-bar">
+      <div class="back-btn" onclick="openView('wechatView')">取消</div>
+      <div class="title">选择联系人</div>
+      <div></div>
+    </div>
+    <div class="tab-content">
+      <div id="selectContactList"></div>
+    </div>
+  </div>
+
+  <!-- 添加/修改联系人界面 (通讯录页面点击+新建时弹出) -->
   <div id="contactFormView" class="view">
     <div class="nav-bar">
       <div class="back-btn" onclick="openView('wechatView')">取消</div>
@@ -144,12 +160,16 @@
   <div id="chatRoom" class="view">
     <div class="nav-bar">
       <div class="back-btn" onclick="openView('wechatView')">＜ 返回</div>
-      <div class="title" id="chatRoomTitle">聊天</div>
-      <div></div>
+      <div class="title" style="flex:1;">
+        <div id="chatRoomTitle" style="font-size: 17px; line-height: 1.2;">聊天</div>
+        <!-- 正在输入提示，默认隐藏 -->
+        <div id="typingIndicator" style="font-size: 11px; color: #888; display: none; font-weight: normal; line-height: 1.2;">正在输入...</div>
+      </div>
+      <div style="width: 50px;"></div>
     </div>
     <div class="chat-history" id="chatHistory"></div>
     <div class="chat-input-area">
-      <textarea id="msgInput" rows="1" placeholder="发送消息..."></textarea>
+      <textarea id="msgInput" rows="1" placeholder="填字发送, 为空触发AI回复"></textarea>
       <button class="send-btn" onclick="sendMessage()">发送</button>
     </div>
   </div>
@@ -189,8 +209,8 @@
 <script>
   let contacts = [];
   let currentContactId = null;
-  let editingContactId = null; // 用于判断是“创建”还是“修改”
-  let tempAvatarBase64 = ''; // 暂存刚上传的头像
+  let editingContactId = null;
+  let tempAvatarBase64 = '';
 
   document.addEventListener('DOMContentLoaded', () => {
     loadSettings();
@@ -213,12 +233,22 @@
       document.getElementById('tabChats').style.display = 'block';
       document.getElementById('tabContacts').style.display = 'none';
       document.getElementById('wechatTitle').innerText = '微信';
+      
+      // 切换到微信Tab时，右上角变为“＋聊天”
+      const actionBtn = document.getElementById('wechatActionBtn');
+      actionBtn.innerText = '＋聊天';
+      actionBtn.onclick = openSelectContactView;
       renderChats();
     } else {
       tabs[1].classList.add('active');
       document.getElementById('tabChats').style.display = 'none';
       document.getElementById('tabContacts').style.display = 'block';
       document.getElementById('wechatTitle').innerText = '通讯录';
+      
+      // 切换到通讯录Tab时，右上角变为“＋新建”
+      const actionBtn = document.getElementById('wechatActionBtn');
+      actionBtn.innerText = '＋新建';
+      actionBtn.onclick = () => openContactForm();
       renderContacts();
     }
   }
@@ -342,10 +372,9 @@
     reader.onload = (e) => {
       const img = new Image();
       img.onload = () => {
-        // 使用 canvas 压缩图片，防止 localStorage 存不下
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
-        const maxSize = 200; // 压缩成 200x200 左右足够头像用了
+        const maxSize = 200; 
         let width = img.width;
         let height = img.height;
         if (width > height && width > maxSize) {
@@ -379,7 +408,6 @@
     const delBtn = document.getElementById('deleteContactBtn');
 
     if (contactId) {
-      // 修改模式
       const c = contacts.find(x => x.id === contactId);
       titleEl.innerText = '修改联系人资料';
       nameInput.value = c.name;
@@ -389,7 +417,6 @@
       goChatBtn.style.display = 'block';
       delBtn.style.display = 'block';
     } else {
-      // 创建模式
       titleEl.innerText = '添加新角色';
       nameInput.value = '';
       personaInput.value = '';
@@ -409,12 +436,11 @@
       avatarPlaceholder.style.display = 'block';
     }
 
-    // 重置 input file
     document.getElementById('avatarInput').value = '';
     openView('contactFormView');
   }
 
-  // 保存联系人（创建或更新）
+  // 保存联系人
   function saveContact() {
     const name = document.getElementById('formContactName').value.trim();
     const persona = document.getElementById('formContactPersona').value.trim();
@@ -423,14 +449,16 @@
     if (!name) return alert('请输入角色名字');
 
     if (editingContactId) {
-      // 更新现有
       const c = contacts.find(x => x.id === editingContactId);
       c.name = name;
       c.persona = persona;
       c.greeting = greeting;
       c.avatar = tempAvatarBase64;
+      // 如果之前没有历史记录，且填了开场白，则插入开场白
+      if (c.history.length === 0 && greeting) {
+        c.history.push({ sender: 'bot', text: greeting });
+      }
     } else {
-      // 创建新的
       const newContact = {
         id: 'contact_' + Date.now(),
         name: name,
@@ -439,7 +467,6 @@
         avatar: tempAvatarBase64,
         history: []
       };
-      // 如果写了开场白，直接注入历史记录第一条
       if (greeting) {
         newContact.history.push({ sender: 'bot', text: greeting });
       }
@@ -451,12 +478,10 @@
     openView('wechatView');
   }
 
-  // 从修改页面直接去聊天
   function goToChatFromForm() {
     openChatRoom(editingContactId);
   }
 
-  // 删除联系人
   function deleteContact() {
     if(confirm('确定要删除这个角色及所有聊天记录吗？')) {
       contacts = contacts.filter(c => c.id !== editingContactId);
@@ -466,36 +491,69 @@
     }
   }
 
-  // 渲染通讯录
+  // 打开“选择联系人”去聊天 (从微信页面点击 +聊天)
+  function openSelectContactView() {
+    const container = document.getElementById('selectContactList');
+    container.innerHTML = '';
+    
+    if (contacts.length === 0) {
+      container.innerHTML = '<div style="text-align:center; padding:30px; color:#999; font-size:14px;">通讯录为空，请先去通讯录添加角色</div>';
+    } else {
+      contacts.forEach(c => {
+        const item = document.createElement('div');
+        item.className = 'list-item';
+        item.onclick = () => { openChatRoom(c.id); };
+        const avatarHTML = c.avatar ? `<img src="${c.avatar}" style="width:100%;height:100%;object-fit:cover;">` : c.name[0];
+        item.innerHTML = `
+          <div class="avatar">${avatarHTML}</div>
+          <div class="info">
+            <div class="name">${c.name}</div>
+            <div class="desc">${c.persona || '无设置人设'}</div>
+          </div>
+        `;
+        container.appendChild(item);
+      });
+    }
+    openView('selectContactView');
+  }
+
+  // 渲染通讯录页面 (点击进修改资料)
   function renderContacts() {
     const container = document.getElementById('contactListContainer');
     container.innerHTML = '';
     contacts.forEach(c => {
       const item = document.createElement('div');
       item.className = 'list-item';
-      // 注意：通讯录列表点击后是“修改资料”
       item.onclick = () => openContactForm(c.id);
       const avatarHTML = c.avatar ? `<img src="${c.avatar}" style="width:100%;height:100%;object-fit:cover;">` : c.name[0];
       item.innerHTML = `
         <div class="avatar">${avatarHTML}</div>
         <div class="info">
           <div class="name">${c.name}</div>
-          <div class="desc">${c.persona || '暂无人设'}</div>
+          <div class="desc">人设: ${c.persona || '未填写'}</div>
         </div>
       `;
       container.appendChild(item);
     });
   }
 
-  // 渲染微信聊天列表
+  // 渲染微信页面 (只显示有聊天记录的人，点击进聊天室)
   function renderChats() {
     const container = document.getElementById('chatListContainer');
     container.innerHTML = '';
-    contacts.forEach(c => {
-      const lastMsg = c.history.length > 0 ? c.history[c.history.length - 1].text : (c.greeting || '暂无消息');
+    
+    // 过滤出有过聊天记录的人
+    const activeChats = contacts.filter(c => c.history.length > 0);
+    
+    if (activeChats.length === 0) {
+      container.innerHTML = '<div style="text-align:center; padding:50px 20px; color:#999; font-size:14px;">暂无聊天记录<br><br>请点击右上角【＋聊天】发起对话</div>';
+      return;
+    }
+
+    activeChats.forEach(c => {
+      const lastMsg = c.history[c.history.length - 1].text;
       const item = document.createElement('div');
       item.className = 'list-item';
-      // 注意：微信聊天列表点击后是进入“聊天室”
       item.onclick = () => openChatRoom(c.id);
       const avatarHTML = c.avatar ? `<img src="${c.avatar}" style="width:100%;height:100%;object-fit:cover;">` : c.name[0];
       item.innerHTML = `
@@ -542,12 +600,24 @@
     historyContainer.scrollTop = historyContainer.scrollHeight;
   }
 
-  // 发送消息
+  // 发送消息与手动控制 AI 响应
   async function sendMessage() {
     const input = document.getElementById('msgInput');
     const text = input.value.trim();
-    if (!text || !currentContactId) return;
+    if (!currentContactId) return;
 
+    const contact = contacts.find(c => c.id === currentContactId);
+
+    // 逻辑 1：如果有字，只发用户消息，不触发 AI
+    if (text) {
+      contact.history.push({ sender: 'user', text: text });
+      saveContacts();
+      renderMessages();
+      input.value = '';
+      return; 
+    }
+
+    // 逻辑 2：如果没有字，直接触发 AI 获取回复
     const apiKey = localStorage.getItem('apiKey') || '';
     let apiUrl = localStorage.getItem('apiUrl'); 
     const apiModel = localStorage.getItem('apiModel');
@@ -562,11 +632,9 @@
       apiUrl += '/chat/completions';
     }
 
-    const contact = contacts.find(c => c.id === currentContactId);
-    contact.history.push({ sender: 'user', text: text });
-    saveContacts();
-    renderMessages();
-    input.value = '';
+    // 显示“正在输入”动画
+    const typingIndicator = document.getElementById('typingIndicator');
+    typingIndicator.style.display = 'block';
 
     const messagesPayload = [{ role: "system", content: contact.persona }];
     const recentHistory = contact.history.slice(-10);
@@ -595,10 +663,11 @@
 
       const botReply = data.choices[0].message.content;
       contact.history.push({ sender: 'bot', text: botReply });
-      saveContacts();
-      renderMessages();
     } catch (error) {
       contact.history.push({ sender: 'bot', text: `❌ 出错了: ${error.message}` });
+    } finally {
+      // 隐藏“正在输入”动画并刷新界面
+      typingIndicator.style.display = 'none';
       saveContacts();
       renderMessages();
     }
