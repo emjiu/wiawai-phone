@@ -240,16 +240,13 @@
       <div style="opacity: 0;">空</div>
     </div>
     <div class="form-container" style="overflow-y: auto;">
-      
-      <!-- 这里是修改后带小眼睛的 API Key 输入框 -->
-      <div class="form-group">
+            <div class="form-group">
         <label>API Key (密钥)</label>
-        <div style="position: relative;">
-          <input type="password" id="apiKeyInput" placeholder="填入 API Key" style="padding-right: 40px;">
-          <div id="toggleApiKeyBtn" onclick="toggleApiKeyVisibility()" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer; user-select: none; font-size: 16px;">👁️</div>
+        <div class="password-wrapper">
+          <input type="password" id="apiKeyInput" placeholder="填入 API Key">
+          <span class="toggle-eye" id="apiKeyEye" onclick="toggleApiKeyVisibility()">👁️</span>
         </div>
       </div>
-      
       <div class="form-group">
         <label>API 基础地址</label>
         <input type="text" id="apiUrlInput" placeholder="例如: https://api.openai.com/v1">
