@@ -1,3 +1,5 @@
+// === ui.js 完整代码 ===
+
 function openView(viewId) {
   if (document.activeElement) {
     document.activeElement.blur();
@@ -42,16 +44,16 @@ function switchTab(tabName) {
   }
 }
 
-// 切换 API Key 可见状态
+// === 新增：切换 API Key 可见状态的小眼睛 ===
 function toggleApiKeyVisibility() {
   const input = document.getElementById('apiKeyInput');
   const eye = document.getElementById('apiKeyEye');
   if (input.type === 'password') {
     input.type = 'text';
-    eye.innerText = '🙈'; 
+    eye.innerText = '🙈'; // 闭眼图标
   } else {
     input.type = 'password';
-    eye.innerText = '👁️'; 
+    eye.innerText = '👁️'; // 睁眼图标
   }
 }
 
