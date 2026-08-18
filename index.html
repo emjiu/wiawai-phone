@@ -8,12 +8,40 @@
 <meta name="apple-mobile-web-app-title" content="waiwai phone">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<!-- 引入外部 CSS 样式文件 -->
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <div id="app">
+  <!-- === 锁屏界面 (层级最高) === -->
+  <div id="lockScreen" class="lock-screen-overlay">
+    <div class="lock-top">
+      <div id="lockIcon">🔒</div>
+      <div class="lock-time" id="lsTime">00:00</div>
+      <div class="lock-date" id="lsDate">1月1日 星期一</div>
+    </div>
+    <div class="lock-bottom">
+      <div class="passcode-title" id="lsPasscodeTitle">输入密码 (初始:0000)</div>
+      <div class="passcode-dots" id="lsDots">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+      <div class="keypad">
+        <div class="key" onclick="inputPasscode('1')">1</div>
+        <div class="key" onclick="inputPasscode('2')">2</div>
+        <div class="key" onclick="inputPasscode('3')">3</div>
+        <div class="key" onclick="inputPasscode('4')">4</div>
+        <div class="key" onclick="inputPasscode('5')">5</div>
+        <div class="key" onclick="inputPasscode('6')">6</div>
+        <div class="key" onclick="inputPasscode('7')">7</div>
+        <div class="key" onclick="inputPasscode('8')">8</div>
+        <div class="key" onclick="inputPasscode('9')">9</div>
+        <div class="key cancel" onclick="cancelPasscode()">取消</div>
+        <div class="key" onclick="inputPasscode('0')">0</div>
+        <div class="key delete" onclick="deletePasscode()">删</div>
+      </div>
+    </div>
+  </div>
+
   <!-- 桌面 -->
   <div id="desktop" class="view active">
     <div class="app-icon" onclick="openView('wechatView')">
@@ -42,7 +70,21 @@
       <div style="opacity: 0;">空</div>
     </div>
     <div class="form-container" style="overflow-y: auto;">
-      <!-- 壁纸设置 -->
+      <!-- 锁屏壁纸设置 -->
+      <div class="form-group">
+        <label style="font-weight: bold; color: #000;">🔒 锁屏壁纸</label>
+        <div style="display: flex; gap: 15px; align-items: flex-end;">
+          <div class="avatar-uploader" style="width: 100px; height: 160px; border-radius: 12px;" onclick="document.getElementById('lockWpInput').click()">
+            <img id="lockWpPreview" src="" style="display: none;">
+            <span id="lockWpPlaceholder">点击选图</span>
+          </div>
+          <button class="delete-btn" style="padding: 8px 12px; font-size: 14px; margin-bottom: 5px;" onclick="resetLockWallpaper()">恢复默认</button>
+        </div>
+        <input type="file" id="lockWpInput" accept="image/*" style="display:none;" onchange="uploadLockWallpaper(event)">
+      </div>
+      <hr style="border:0; border-top:1px dashed #ccc;">
+
+      <!-- 桌面壁纸设置 -->
       <div class="form-group">
         <label style="font-weight: bold; color: #000;">🎨 桌面壁纸</label>
         <div style="display: flex; gap: 15px; align-items: flex-end;">
@@ -60,9 +102,7 @@
       <div class="form-group">
         <label style="font-weight: bold; color: #000;">🔤 全局字体</label>
         <input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" onchange="uploadThemeFont(event)" style="font-size: 14px;">
-        <div style="font-size:12px; color:#07c160; margin-top:4px; line-height: 1.4;">
-          ✅ 已启用高性能数据库 IndexedDB，支持任意大小的字体文件无损本地存储。
-        </div>
+        <div style="font-size:12px; color:#07c160; margin-top:4px; line-height: 1.4;">✅ 已启用高性能数据库，支持任意大小字体。</div>
         <button class="delete-btn" style="padding: 8px 12px; font-size: 14px;" onclick="resetThemeFont()">恢复默认字体</button>
       </div>
       <hr style="border:0; border-top:1px dashed #ccc;">
@@ -70,8 +110,7 @@
       <!-- 图标设置 -->
       <div class="form-group">
         <label style="font-weight: bold; color: #000;">📱 自定义应用图标</label>
-        <div style="font-size:12px; color:#888; margin-bottom: 8px;">点击下方图标即可替换自己的图片：</div>
-        
+        <div style="font-size:12px; color:#888; margin-bottom: 8px;">点击下方图标即可替换图片：</div>
         <div class="icon-list-grid">
           <div class="icon-edit-item" onclick="document.getElementById('iconInputWechat').click()">
             <div class="icon-preview bg-wechat" id="edit-icon-wechat">💬</div>
@@ -104,7 +143,6 @@
     <div class="nav-bar">
       <div class="back-btn" onclick="openView('desktop')">＜ 桌面</div>
       <div class="title" id="wechatTitle">微信</div>
-      <!-- 这里的按钮功能会根据当前底部Tab自动切换 -->
       <div class="action-btn" id="wechatActionBtn" onclick="openSelectContactView()">＋聊天</div>
     </div>
     <div id="tabChats" class="tab-content"><div id="chatListContainer"></div></div>
@@ -126,9 +164,7 @@
       <div class="title">选择联系人</div>
       <div style="opacity: 0;">空</div>
     </div>
-    <div class="tab-content" id="selectContactListContainer">
-       <!-- 通讯录列表渲染区域 -->
-    </div>
+    <div class="tab-content" id="selectContactListContainer"></div>
   </div>
 
   <!-- 添加/修改联系人界面 -->
@@ -240,7 +276,7 @@
       <div style="opacity: 0;">空</div>
     </div>
     <div class="form-container" style="overflow-y: auto;">
-            <div class="form-group">
+      <div class="form-group">
         <label>API Key (密钥)</label>
         <div class="password-wrapper">
           <input type="password" id="apiKeyInput" placeholder="填入 API Key">
@@ -263,11 +299,19 @@
       </div>
       <div id="statusInfo" style="font-size: 13px; color: #666; line-height: 1.4; text-align: center; padding: 8px; border-radius: 4px; background: #f0f0f0; display: none;"></div>
       <button class="submit-btn" onclick="saveSettings()" style="margin-top: 10px;">✅ 保存系统配置</button>
+      
+      <!-- 修改锁屏密码 -->
+      <hr style="border:0; border-top:1px dashed #ccc; margin: 5px 0;">
+      <div class="form-group">
+        <label>🔒 锁屏密码设置</label>
+        <input type="password" id="oldPasscode" placeholder="原密码 (初始默认 0000)" maxlength="4">
+        <input type="password" id="newPasscode" placeholder="新密码 (4位数字)" maxlength="4" style="margin-top:5px;">
+        <button class="delete-btn" style="padding: 8px 12px; font-size: 14px; margin-top:5px; color:#07c160; border-color:#07c160;" onclick="changePasscode()">确认修改密码</button>
+      </div>
     </div>
   </div>
 </div>
 
-<!-- 引入外部 JS 逻辑文件，注意顺序不能乱 -->
 <script src="js/global.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/theme.js"></script>
