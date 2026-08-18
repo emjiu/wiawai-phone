@@ -65,7 +65,6 @@
   .chat-btn { width: 100%; background: #007aff; color: white; border: none; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 5px; }
   .delete-btn { width: 100%; background: #fff; color: #ff3b30; border: 1px solid #ff3b30; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 5px; }
 
-  /* 头像上传样式 */
   .avatar-uploader { width: 80px; height: 80px; border-radius: 8px; background: #e5e5e5; display: flex; justify-content: center; align-items: center; cursor: pointer; overflow: hidden; border: 1px dashed #ccc; margin-bottom: 5px; }
   .avatar-uploader img { width: 100%; height: 100%; object-fit: cover; }
   .avatar-uploader span { font-size: 12px; color: #888; }
@@ -91,7 +90,8 @@
     <div class="nav-bar">
       <div class="back-btn" onclick="openView('desktop')">＜ 桌面</div>
       <div class="title" id="wechatTitle">微信</div>
-      <div class="action-btn" onclick="openContactForm()">＋添加</div>
+      <!-- 这里的按钮文字和动作会随着底部Tab切换而自动变化 -->
+      <div class="action-btn" id="wechatActionBtn" onclick="openSelectContactView()">＋发起</div>
     </div>
     <div id="tabChats" class="tab-content"><div id="chatListContainer"></div></div>
     <div id="tabContacts" class="tab-content" style="display: none;"><div id="contactListContainer"></div></div>
@@ -103,6 +103,16 @@
         <div class="tab-icon">👥</div><div>通讯录</div>
       </div>
     </div>
+  </div>
+
+  <!-- 选择联系人发起聊天界面 -->
+  <div id="selectContactView" class="view">
+    <div class="nav-bar">
+      <div class="back-btn" onclick="openView('wechatView')">取消</div>
+      <div class="title">选择联系人</div>
+      <div></div>
+    </div>
+    <div class="tab-content" id="selectContactListContainer"></div>
   </div>
 
   <!-- 添加/修改联系人界面 -->
@@ -143,13 +153,17 @@
   <!-- 聊天窗口 -->
   <div id="chatRoom" class="view">
     <div class="nav-bar">
-      <div class="back-btn" onclick="openView('wechatView')">＜ 返回</div>
-      <div class="title" id="chatRoomTitle">聊天</div>
-      <div></div>
+      <div class="back-btn" onclick="openView('wechatView')" style="flex: 1;">＜ 返回</div>
+      <!-- 顶部标题与“正在输入”状态提示 -->
+      <div style="flex: 2; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+        <div class="title" id="chatRoomTitle" style="line-height: 1.2;">聊天</div>
+        <div id="typingIndicator" style="font-size: 11px; color: #07c160; display: none; line-height: 1.2;">正在输入...</div>
+      </div>
+      <div style="flex: 1;"></div>
     </div>
     <div class="chat-history" id="chatHistory"></div>
     <div class="chat-input-area">
-      <textarea id="msgInput" rows="1" placeholder="发送消息..."></textarea>
+      <textarea id="msgInput" rows="1" placeholder="发空消息触发AI..."></textarea>
       <button class="send-btn" onclick="sendMessage()">发送</button>
     </div>
   </div>
@@ -189,8 +203,8 @@
 <script>
   let contacts = [];
   let currentContactId = null;
-  let editingContactId = null; // 用于判断是“创建”还是“修改”
-  let tempAvatarBase64 = ''; // 暂存刚上传的头像
+  let editingContactId = null; 
+  let tempAvatarBase64 = ''; 
 
   document.addEventListener('DOMContentLoaded', () => {
     loadSettings();
@@ -204,21 +218,27 @@
     document.getElementById(viewId).classList.add('active');
   }
 
+  // 微信/通讯录 Tab 切换逻辑联动右上角按钮
   function switchTab(tabName) {
     const tabs = document.querySelectorAll('.tab-item');
     tabs.forEach(t => t.classList.remove('active'));
+    const actionBtn = document.getElementById('wechatActionBtn');
     
     if (tabName === 'chats') {
       tabs[0].classList.add('active');
       document.getElementById('tabChats').style.display = 'block';
       document.getElementById('tabContacts').style.display = 'none';
       document.getElementById('wechatTitle').innerText = '微信';
+      actionBtn.innerText = '＋发起';
+      actionBtn.onclick = () => openSelectContactView();
       renderChats();
     } else {
       tabs[1].classList.add('active');
       document.getElementById('tabChats').style.display = 'none';
       document.getElementById('tabContacts').style.display = 'block';
       document.getElementById('wechatTitle').innerText = '通讯录';
+      actionBtn.innerText = '＋添加';
+      actionBtn.onclick = () => openContactForm();
       renderContacts();
     }
   }
@@ -317,6 +337,10 @@
     const data = localStorage.getItem('wechat_contacts');
     if (data) {
       contacts = JSON.parse(data);
+      // 兼容老版本，确保每个联系人都有 inChatList 属性
+      contacts.forEach(c => {
+        if (c.inChatList === undefined) c.inChatList = c.history.length > 0;
+      });
     } else {
       contacts = [{
         id: 'default_1',
@@ -324,6 +348,7 @@
         persona: '你是一个热心的AI助理，用简短友好的语言回答问题。',
         greeting: '你好！我是小助手，请问有什么可以帮您？',
         avatar: '',
+        inChatList: true,
         history: [{ sender: 'bot', text: '你好！我是小助手，请问有什么可以帮您？' }]
       }];
       saveContacts();
@@ -334,7 +359,7 @@
     localStorage.setItem('wechat_contacts', JSON.stringify(contacts));
   }
 
-  // 头像上传与压缩
+  // 头像上传压缩
   function handleAvatarUpload(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -342,10 +367,9 @@
     reader.onload = (e) => {
       const img = new Image();
       img.onload = () => {
-        // 使用 canvas 压缩图片，防止 localStorage 存不下
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
-        const maxSize = 200; // 压缩成 200x200 左右足够头像用了
+        const maxSize = 200; 
         let width = img.width;
         let height = img.height;
         if (width > height && width > maxSize) {
@@ -366,7 +390,7 @@
     reader.readAsDataURL(file);
   }
 
-  // 打开创建/修改联系人表单
+  // 打开创建/修改表单
   function openContactForm(contactId = null) {
     editingContactId = contactId;
     const titleEl = document.getElementById('contactFormTitle');
@@ -379,7 +403,6 @@
     const delBtn = document.getElementById('deleteContactBtn');
 
     if (contactId) {
-      // 修改模式
       const c = contacts.find(x => x.id === contactId);
       titleEl.innerText = '修改联系人资料';
       nameInput.value = c.name;
@@ -389,7 +412,6 @@
       goChatBtn.style.display = 'block';
       delBtn.style.display = 'block';
     } else {
-      // 创建模式
       titleEl.innerText = '添加新角色';
       nameInput.value = '';
       personaInput.value = '';
@@ -409,12 +431,11 @@
       avatarPlaceholder.style.display = 'block';
     }
 
-    // 重置 input file
     document.getElementById('avatarInput').value = '';
     openView('contactFormView');
   }
 
-  // 保存联系人（创建或更新）
+  // 保存联系人
   function saveContact() {
     const name = document.getElementById('formContactName').value.trim();
     const persona = document.getElementById('formContactPersona').value.trim();
@@ -423,23 +444,21 @@
     if (!name) return alert('请输入角色名字');
 
     if (editingContactId) {
-      // 更新现有
       const c = contacts.find(x => x.id === editingContactId);
       c.name = name;
       c.persona = persona;
       c.greeting = greeting;
       c.avatar = tempAvatarBase64;
     } else {
-      // 创建新的
       const newContact = {
         id: 'contact_' + Date.now(),
         name: name,
         persona: persona,
         greeting: greeting,
         avatar: tempAvatarBase64,
+        inChatList: false, // 刚创建时不直接放进聊天列表
         history: []
       };
-      // 如果写了开场白，直接注入历史记录第一条
       if (greeting) {
         newContact.history.push({ sender: 'bot', text: greeting });
       }
@@ -447,20 +466,24 @@
     }
 
     saveContacts();
+    renderChats(); // 同步刷新可能存在的聊天头像
     switchTab('contacts');
     openView('wechatView');
   }
 
-  // 从修改页面直接去聊天
   function goToChatFromForm() {
+    const c = contacts.find(x => x.id === editingContactId);
+    c.inChatList = true; // 确保加入微信聊天列表
+    saveContacts();
+    renderChats();
     openChatRoom(editingContactId);
   }
 
-  // 删除联系人
   function deleteContact() {
     if(confirm('确定要删除这个角色及所有聊天记录吗？')) {
       contacts = contacts.filter(c => c.id !== editingContactId);
       saveContacts();
+      renderChats();
       switchTab('contacts');
       openView('wechatView');
     }
@@ -473,8 +496,7 @@
     contacts.forEach(c => {
       const item = document.createElement('div');
       item.className = 'list-item';
-      // 注意：通讯录列表点击后是“修改资料”
-      item.onclick = () => openContactForm(c.id);
+      item.onclick = () => openContactForm(c.id); // 点击通讯录直接修改资料
       const avatarHTML = c.avatar ? `<img src="${c.avatar}" style="width:100%;height:100%;object-fit:cover;">` : c.name[0];
       item.innerHTML = `
         <div class="avatar">${avatarHTML}</div>
@@ -487,15 +509,40 @@
     });
   }
 
+  // 打开“发起聊天”联系人选择列表
+  function openSelectContactView() {
+    const container = document.getElementById('selectContactListContainer');
+    container.innerHTML = '';
+    contacts.forEach(c => {
+      const item = document.createElement('div');
+      item.className = 'list-item';
+      item.onclick = () => {
+        c.inChatList = true; // 拉取到微信列表
+        saveContacts();
+        renderChats();
+        openChatRoom(c.id);
+      };
+      const avatarHTML = c.avatar ? `<img src="${c.avatar}" style="width:100%;height:100%;object-fit:cover;">` : c.name[0];
+      item.innerHTML = `
+        <div class="avatar">${avatarHTML}</div>
+        <div class="info">
+          <div class="name">${c.name}</div>
+        </div>
+      `;
+      container.appendChild(item);
+    });
+    openView('selectContactView');
+  }
+
   // 渲染微信聊天列表
   function renderChats() {
     const container = document.getElementById('chatListContainer');
     container.innerHTML = '';
-    contacts.forEach(c => {
+    const chatContacts = contacts.filter(c => c.inChatList);
+    chatContacts.forEach(c => {
       const lastMsg = c.history.length > 0 ? c.history[c.history.length - 1].text : (c.greeting || '暂无消息');
       const item = document.createElement('div');
       item.className = 'list-item';
-      // 注意：微信聊天列表点击后是进入“聊天室”
       item.onclick = () => openChatRoom(c.id);
       const avatarHTML = c.avatar ? `<img src="${c.avatar}" style="width:100%;height:100%;object-fit:cover;">` : c.name[0];
       item.innerHTML = `
@@ -509,16 +556,15 @@
     });
   }
 
-  // 打开聊天室
   function openChatRoom(contactId) {
     currentContactId = contactId;
     const contact = contacts.find(c => c.id === contactId);
     document.getElementById('chatRoomTitle').innerText = contact.name;
+    document.getElementById('typingIndicator').style.display = 'none'; // 确保进去时重置
     renderMessages();
     openView('chatRoom');
   }
 
-  // 渲染聊天记录
   function renderMessages() {
     const historyContainer = document.getElementById('chatHistory');
     historyContainer.innerHTML = '';
@@ -542,12 +588,25 @@
     historyContainer.scrollTop = historyContainer.scrollHeight;
   }
 
-  // 发送消息
+  // --- 手动发送与触发AI逻辑 ---
   async function sendMessage() {
     const input = document.getElementById('msgInput');
     const text = input.value.trim();
-    if (!text || !currentContactId) return;
+    const contact = contacts.find(c => c.id === currentContactId);
+    if (!contact) return;
 
+    // 1. 如果有输入文字，视为发送用户消息，但不触发AI
+    if (text) {
+      contact.history.push({ sender: 'user', text: text });
+      contact.inChatList = true; // 确保在微信列表
+      saveContacts();
+      renderMessages();
+      renderChats();
+      input.value = '';
+      return; 
+    }
+
+    // 2. 如果输入框为空并点击发送，触发调用 AI
     const apiKey = localStorage.getItem('apiKey') || '';
     let apiUrl = localStorage.getItem('apiUrl'); 
     const apiModel = localStorage.getItem('apiModel');
@@ -562,14 +621,12 @@
       apiUrl += '/chat/completions';
     }
 
-    const contact = contacts.find(c => c.id === currentContactId);
-    contact.history.push({ sender: 'user', text: text });
-    saveContacts();
-    renderMessages();
-    input.value = '';
+    // 显示“正在输入...”
+    const typingIndicator = document.getElementById('typingIndicator');
+    typingIndicator.style.display = 'block';
 
     const messagesPayload = [{ role: "system", content: contact.persona }];
-    const recentHistory = contact.history.slice(-10);
+    const recentHistory = contact.history.slice(-10); // 取最近 10 条上下文
     recentHistory.forEach(m => {
       messagesPayload.push({
         role: m.sender === 'user' ? 'user' : 'assistant',
@@ -597,13 +654,19 @@
       contact.history.push({ sender: 'bot', text: botReply });
       saveContacts();
       renderMessages();
+      renderChats();
     } catch (error) {
       contact.history.push({ sender: 'bot', text: `❌ 出错了: ${error.message}` });
       saveContacts();
       renderMessages();
+      renderChats();
+    } finally {
+      // 隐藏“正在输入...”
+      typingIndicator.style.display = 'none';
     }
   }
 
+  // 绑定回车键：有字发消息，没字触发AI
   document.getElementById('msgInput').addEventListener('keypress', function(e) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
