@@ -9,7 +9,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
  <style>
-
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
   html, body { width: 100%; height: 100%; overflow: hidden; background-color: #f7f7f7; }
   
@@ -33,7 +32,7 @@
   .bg-wechat { background: #07c160; }
   .bg-settings { background: #636e72; }
 
-  /* 微信主界面（包含选项卡） */
+  /* 微信主界面 */
   .tab-content { flex: 1; overflow-y: auto; background: #f7f7f7; }
   .tab-bar { height: 55px; background: #f7f7f7; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-around; align-items: center; flex-shrink: 0; }
   .tab-item { display: flex; flex-direction: column; align-items: center; color: #999; font-size: 11px; cursor: pointer; }
@@ -95,17 +94,14 @@
       <div class="title" id="wechatTitle">微信</div>
       <div class="action-btn" onclick="openView('addContactView')">＋添加</div>
     </div>
-
     <!-- 消息列表页 -->
     <div id="tabChats" class="tab-content">
       <div id="chatListContainer"></div>
     </div>
-
     <!-- 通讯录页 -->
     <div id="tabContacts" class="tab-content" style="display: none;">
       <div id="contactListContainer"></div>
     </div>
-
     <!-- 微信底部 Tab 栏 -->
     <div class="tab-bar">
       <div class="tab-item active" onclick="switchTab('chats')">
@@ -153,37 +149,52 @@
     </div>
   </div>
 
-  <!-- 系统设置界面 -->
+  <!-- ================= 系统设置界面 (已修改，包含拉取模型功能) ================= -->
   <div id="settingsView" class="view">
     <div class="nav-bar">
       <div class="back-btn" onclick="openView('desktop')">＜ 桌面</div>
       <div class="title">API 设置</div>
       <div></div>
     </div>
-    <div class="form-container">
+    <div class="form-container" style="overflow-y: auto;">
       <div class="form-group">
         <label>API Key</label>
         <input type="password" id="apiKeyInput" placeholder="sk-xxxxxxxxxxxxxxxx">
       </div>
       <div class="form-group">
-        <label>API 基础地址 (Base URL)</label>
-        <input type="text" id="apiUrlInput" placeholder="https://api.openai.com/v1/chat/completions">
+        <label>对话 API 接口地址</label>
+        <input type="text" id="apiUrlInput" placeholder="例如: http://127.0.0.1:11434/v1/chat/completions">
       </div>
       <div class="form-group">
         <label>模型名称 (Model)</label>
-        <input type="text" id="apiModelInput" placeholder="gpt-3.5-turbo 或 gpt-4o 等">
+        <input type="text" id="apiModelInput" placeholder="填写要对话或要拉取的模型，如 qwen:7b">
       </div>
-      <button class="submit-btn" onclick="saveSettings()">保存配置</button>
+
+      <!-- 分割线 -->
+      <hr style="border:0; border-top:1px dashed #ccc; margin: 10px 0;">
+
+      <!-- 拉取模型专区 -->
+      <div class="form-group">
+        <label>自定义拉取模型接口 (Pull API URL)</label>
+        <input type="text" id="pullUrlInput" placeholder="例如: http://127.0.0.1:11434/api/pull">
+      </div>
+      <div class="form-group" style="display: flex; flex-direction: column; gap: 8px;">
+        <button id="pullBtn" onclick="pullModel()" style="background: #007aff; color: white; border: none; border-radius: 6px; padding: 12px; font-size: 15px; cursor: pointer; font-weight: bold;">
+          ⬇️ 触发接口拉取模型
+        </button>
+        <div id="pullStatus" style="font-size: 13px; color: #666; display: none; line-height: 1.4; text-align: center; padding: 5px; border-radius: 4px; background: #f0f0f0;"></div>
+      </div>
+
+      <!-- 保存配置按钮 -->
+      <button class="submit-btn" onclick="saveSettings()" style="margin-top: 15px;">✅ 保存系统配置</button>
     </div>
   </div>
 </div>
 
 <script>
-  // 全局数据状态
   let contacts = [];
   let currentContactId = null;
 
-  // 初始化加载
   document.addEventListener('DOMContentLoaded', () => {
     loadSettings();
     loadContacts();
@@ -191,13 +202,11 @@
     renderChats();
   });
 
-  // 页面导航控制
   function openView(viewId) {
     document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
     document.getElementById(viewId).classList.add('active');
   }
 
-  // 微信 Tab 切换
   function switchTab(tabName) {
     const tabs = document.querySelectorAll('.tab-item');
     tabs.forEach(t => t.classList.remove('active'));
@@ -217,28 +226,84 @@
     }
   }
 
-  // 本地存储管理 - 设置
+  // --- 本地存储管理 - 设置 ---
   function loadSettings() {
     document.getElementById('apiKeyInput').value = localStorage.getItem('apiKey') || '';
     document.getElementById('apiUrlInput').value = localStorage.getItem('apiUrl') || 'https://api.openai.com/v1/chat/completions';
     document.getElementById('apiModelInput').value = localStorage.getItem('apiModel') || 'gpt-3.5-turbo';
+    document.getElementById('pullUrlInput').value = localStorage.getItem('pullUrl') || '';
   }
 
   function saveSettings() {
     localStorage.setItem('apiKey', document.getElementById('apiKeyInput').value.trim());
     localStorage.setItem('apiUrl', document.getElementById('apiUrlInput').value.trim());
     localStorage.setItem('apiModel', document.getElementById('apiModelInput').value.trim());
-    alert('配置已保存！');
+    localStorage.setItem('pullUrl', document.getElementById('pullUrlInput').value.trim());
+    alert('配置已保存！您可以返回微信开始聊天了。');
     openView('desktop');
   }
 
-  // 本地存储管理 - 联系人与聊天记录
+  // --- 新增功能：拉取模型 ---
+  async function pullModel() {
+    const modelName = document.getElementById('apiModelInput').value.trim();
+    const pullUrl = document.getElementById('pullUrlInput').value.trim();
+
+    if (!modelName) {
+      alert('请先填写【模型名称 (Model)】！');
+      return;
+    }
+    if (!pullUrl) {
+      alert('请先填写【自定义拉取模型接口 (Pull API URL)】！');
+      return;
+    }
+
+    const btn = document.getElementById('pullBtn');
+    const statusDiv = document.getElementById('pullStatus');
+    
+    btn.disabled = true;
+    btn.style.background = '#aaa';
+    btn.innerText = '正在请求拉取中...';
+    statusDiv.style.display = 'block';
+    statusDiv.style.color = '#ff9500';
+    statusDiv.innerText = `⏳ 正在请求拉取 [${modelName}]...\n(模型文件通常很大，请耐心等待服务器下载完成)`;
+
+    try {
+      const response = await fetch(pullUrl, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ 
+          name: modelName, 
+          model: modelName,
+          stream: false 
+        }) 
+      });
+
+      if (response.ok) {
+        statusDiv.innerText = `✅ 模型 [${modelName}] 拉取成功！\n请点击下方【保存系统配置】。`;
+        statusDiv.style.color = '#07c160';
+      } else {
+        const errText = await response.text();
+        statusDiv.innerText = `❌ 请求失败: HTTP ${response.status}\n${errText}`;
+        statusDiv.style.color = 'red';
+      }
+    } catch (error) {
+      statusDiv.innerText = `❌ 网络或跨域错误: ${error.message}\n请检查接口地址，并确保您的服务器允许跨域请求(CORS)。`;
+      statusDiv.style.color = 'red';
+    } finally {
+      btn.disabled = false;
+      btn.style.background = '#007aff';
+      btn.innerText = '⬇️ 触发接口拉取模型';
+    }
+  }
+
+  // --- 本地存储管理 - 联系人与聊天记录 ---
   function loadContacts() {
     const data = localStorage.getItem('wechat_contacts');
     if (data) {
       contacts = JSON.parse(data);
     } else {
-      // 默认初始角色
       contacts = [{
         id: 'default_1',
         name: '小助手',
@@ -253,7 +318,6 @@
     localStorage.setItem('wechat_contacts', JSON.stringify(contacts));
   }
 
-  // 添加联系人
   function addContact() {
     const name = document.getElementById('newContactName').value.trim();
     const persona = document.getElementById('newContactPersona').value.trim();
@@ -273,7 +337,6 @@
     contacts.push(newContact);
     saveContacts();
 
-    // 清空输入框并返回
     document.getElementById('newContactName').value = '';
     document.getElementById('newContactPersona').value = '';
     
@@ -281,11 +344,9 @@
     openView('wechatView');
   }
 
-  // 渲染通讯录
   function renderContacts() {
     const container = document.getElementById('contactListContainer');
     container.innerHTML = '';
-
     contacts.forEach(c => {
       const item = document.createElement('div');
       item.className = 'list-item';
@@ -301,11 +362,9 @@
     });
   }
 
-  // 渲染消息列表
   function renderChats() {
     const container = document.getElementById('chatListContainer');
     container.innerHTML = '';
-
     contacts.forEach(c => {
       const lastMsg = c.history.length > 0 ? c.history[c.history.length - 1].text : '暂无消息';
       const item = document.createElement('div');
@@ -322,17 +381,14 @@
     });
   }
 
-  // 打开具体聊天室
   function openChatRoom(contactId) {
     currentContactId = contactId;
     const contact = contacts.find(c => c.id === contactId);
-    
     document.getElementById('chatRoomTitle').innerText = contact.name;
     renderMessages();
     openView('chatRoom');
   }
 
-  // 渲染聊天记录
   function renderMessages() {
     const historyContainer = document.getElementById('chatHistory');
     historyContainer.innerHTML = '';
@@ -348,39 +404,34 @@
       `;
       historyContainer.appendChild(msgDiv);
     });
-
     historyContainer.scrollTop = historyContainer.scrollHeight;
   }
 
-  // 发送消息并调用 API 角色扮演
   async function sendMessage() {
     const input = document.getElementById('msgInput');
     const text = input.value.trim();
     if (!text || !currentContactId) return;
 
-    const apiKey = localStorage.getItem('apiKey');
-    const apiUrl = localStorage.getItem('apiUrl') || 'https://api.openai.com/v1/chat/completions';
-    const apiModel = localStorage.getItem('apiModel') || 'gpt-3.5-turbo';
+    const apiKey = localStorage.getItem('apiKey') || '';
+    const apiUrl = localStorage.getItem('apiUrl');
+    const apiModel = localStorage.getItem('apiModel');
 
-    if (!apiKey) {
-      alert('请先在桌面【设置】中配置 API Key！');
+    if (!apiUrl || !apiModel) {
+      alert('请先在桌面【设置】中配置 API 接口和模型！');
       return;
     }
 
     const contact = contacts.find(c => c.id === currentContactId);
 
-    // 1. 本地更新并渲染用户消息
     contact.history.push({ sender: 'user', text: text });
     saveContacts();
     renderMessages();
     input.value = '';
 
-    // 2. 构建包含 System Prompt (人设) 和历史上下文的请求 Payload
     const messagesPayload = [
       { role: "system", content: contact.persona }
     ];
 
-    // 添加历史对话上下文（最多拉取最近 10 条）
     const recentHistory = contact.history.slice(-10);
     recentHistory.forEach(m => {
       messagesPayload.push({
@@ -410,7 +461,6 @@
 
       const botReply = data.choices[0].message.content;
 
-      // 3. 本地更新并渲染 AI 回复
       contact.history.push({ sender: 'bot', text: botReply });
       saveContacts();
       renderMessages();
@@ -422,7 +472,6 @@
     }
   }
 
-  // 按 Enter 键发送消息
   document.getElementById('msgInput').addEventListener('keypress', function(e) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
