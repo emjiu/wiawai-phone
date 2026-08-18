@@ -42,6 +42,7 @@
       <div style="opacity: 0;">空</div>
     </div>
     <div class="form-container" style="overflow-y: auto;">
+      <!-- 壁纸设置 -->
       <div class="form-group">
         <label style="font-weight: bold; color: #000;">🎨 桌面壁纸</label>
         <div style="display: flex; gap: 15px; align-items: flex-end;">
@@ -55,16 +56,18 @@
       </div>
       <hr style="border:0; border-top:1px dashed #ccc;">
       
-            <div class="form-group">
+      <!-- 字体设置 -->
+      <div class="form-group">
         <label style="font-weight: bold; color: #000;">🔤 全局字体</label>
         <input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" onchange="uploadThemeFont(event)" style="font-size: 14px;">
         <div style="font-size:12px; color:#07c160; margin-top:4px; line-height: 1.4;">
-          ✅ 已启用高性能数据库，支持任意大小的字体文件无损本地存储。
+          ✅ 已启用高性能数据库 IndexedDB，支持任意大小的字体文件无损本地存储。
         </div>
         <button class="delete-btn" style="padding: 8px 12px; font-size: 14px;" onclick="resetThemeFont()">恢复默认字体</button>
       </div>
       <hr style="border:0; border-top:1px dashed #ccc;">
       
+      <!-- 图标设置 -->
       <div class="form-group">
         <label style="font-weight: bold; color: #000;">📱 自定义应用图标</label>
         <div style="font-size:12px; color:#888; margin-bottom: 8px;">点击下方图标即可替换自己的图片：</div>
@@ -101,7 +104,8 @@
     <div class="nav-bar">
       <div class="back-btn" onclick="openView('desktop')">＜ 桌面</div>
       <div class="title" id="wechatTitle">微信</div>
-      <div class="action-btn" onclick="openContactForm()">＋添加</div>
+      <!-- 这里的按钮功能会根据当前底部Tab自动切换 -->
+      <div class="action-btn" id="wechatActionBtn" onclick="openSelectContactView()">＋聊天</div>
     </div>
     <div id="tabChats" class="tab-content"><div id="chatListContainer"></div></div>
     <div id="tabContacts" class="tab-content" style="display: none;"><div id="contactListContainer"></div></div>
@@ -112,6 +116,18 @@
       <div class="tab-item" onclick="switchTab('contacts')">
         <div class="tab-icon">👥</div><div>通讯录</div>
       </div>
+    </div>
+  </div>
+
+  <!-- 选择联系人发起聊天 -->
+  <div id="selectContactView" class="view">
+    <div class="nav-bar">
+      <div class="back-btn" onclick="openView('wechatView')">取消</div>
+      <div class="title">选择联系人</div>
+      <div style="opacity: 0;">空</div>
+    </div>
+    <div class="tab-content" id="selectContactListContainer">
+       <!-- 通讯录列表渲染区域 -->
     </div>
   </div>
 
