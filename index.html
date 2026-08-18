@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<!-- 彻底解决 iOS 唤醒键盘放大页面，并开启全屏安全区域适配 (仅影响顶部) -->
+<!-- 彻底解决 iOS 唤醒键盘放大页面，并开启顶部全屏安全区域适配 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>WaiWai phone</title>
 <link rel="apple-touch-icon" href="https://i.postimg.cc/mDxJCQYZ/IMG-3987.png">
@@ -11,15 +11,16 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
  <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-  /* 恢复原本的背景色 #f7f7f7，去掉刚才误加的黑色 */
-  html, body { width: 100%; height: 100%; overflow: hidden; background-color: #f7f7f7; }
   
-  #app { width: 100vw; height: 100vh; position: relative; overflow: hidden; }
+  /* 强制固定背景，防止 iOS 整体被键盘往上推产生白底 */
+  html, body { width: 100%; height: 100%; overflow: hidden; background-color: #f7f7f7; position: fixed; top: 0; left: 0; right: 0; bottom: 0; }
   
-  .view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #fff; transform: translateX(100%); transition: transform 0.25s ease-in-out; display: flex; flex-direction: column; z-index: 1; }
+  #app { width: 100%; height: 100%; position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; }
+  
+  .view { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #fff; transform: translateX(100%); transition: transform 0.25s ease-in-out; display: flex; flex-direction: column; z-index: 1; }
   .view.active { transform: translateX(0); z-index: 10; }
   
-  /* --- iOS 顶部安全区域适配 --- */
+  /* --- 仅保留顶部刘海屏适配，底部完全不碰 --- */
   .nav-bar { 
     height: calc(50px + env(safe-area-inset-top)); 
     padding-top: env(safe-area-inset-top); 
@@ -30,11 +31,11 @@
   .nav-bar .back-btn, .nav-bar .action-btn { color: #07c160; font-size: 16px; cursor: pointer; user-select: none; }
   .nav-bar .title { font-weight: 600; font-size: 17px; color: #000; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 
-  /* 桌面避开刘海 */
+  /* 桌面顶部避开刘海 */
   #desktop { 
     background: linear-gradient(135deg, #2c3e50 0%, #000000 100%); 
     padding: calc(40px + env(safe-area-inset-top)) 20px 20px; 
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; align-content: start; transform: translateX(0); z-index: 1; 
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; align-content: start; 
   }
   .app-icon { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
   .app-icon .icon { width: 60px; height: 60px; border-radius: 14px; margin-bottom: 8px; display: flex; justify-content: center; align-items: center; font-size: 28px; color: white; }
@@ -42,9 +43,9 @@
   .bg-wechat { background: #07c160; }
   .bg-settings { background: #636e72; }
 
-  .tab-content { flex: 1; overflow-y: auto; background: #f7f7f7; }
+  .tab-content { flex: 1; overflow-y: auto; background: #f7f7f7; -webkit-overflow-scrolling: touch; }
   
-  /* 恢复底部的默认高度，不再上抬 */
+  /* --- 底部完全恢复到最初的状态，没有任何上抬 --- */
   .tab-bar { 
     height: 55px; 
     background: #f7f7f7; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-around; align-items: center; flex-shrink: 0; 
@@ -61,7 +62,7 @@
   .list-item .desc { font-size: 13px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   #chatRoom { background: #f3f3f3; }
-  .chat-history { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 15px; }
+  .chat-history { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 15px; -webkit-overflow-scrolling: touch; }
   .message { display: flex; max-width: 85%; }
   .message.user { align-self: flex-end; flex-direction: row-reverse; }
   .message.bot { align-self: flex-start; }
@@ -72,17 +73,17 @@
   .message.user .bubble { background: #95ec69; color: #000; }
   .message.bot .bubble { background: #fff; color: #000; }
 
-  /* 恢复聊天输入框默认间距，防iOS放大 */
+  /* 底部聊天框完全恢复到最原始版本，只有 10px 15px 边距，无任何上抬 */
   .chat-input-area { 
     background: #f6f6f6; border-top: 1px solid #e5e5e5; 
     padding: 10px 15px; 
-    display: flex; gap: 10px; align-items: center; 
+    display: flex; gap: 10px; align-items: center; flex-shrink: 0;
   }
   .chat-input-area textarea { flex: 1; border: 1px solid #ddd; border-radius: 4px; padding: 8px; font-size: 16px; resize: none; max-height: 80px; outline: none; }
-  .send-btn { background: #07c160; color: white; border: none; border-radius: 4px; padding: 8px 16px; font-size: 15px; cursor: pointer; }
+  .send-btn { background: #07c160; color: white; border: none; border-radius: 4px; padding: 8px 16px; font-size: 16px; cursor: pointer; }
 
-  /* 恢复表单页面默认间距 */
-  .form-container { padding: 20px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; }
+  /* 表单页面完全恢复原样 */
+  .form-container { padding: 20px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .form-group label { display: block; font-size: 14px; color: #666; margin-bottom: 6px; }
   .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 16px; outline: none; background: #fff; }
   .form-group textarea { height: 80px; resize: vertical; }
@@ -129,7 +130,7 @@
     </div>
   </div>
 
-  <!-- 选择联系人界面 (微信页面点击+聊天时弹出) -->
+  <!-- 选择联系人界面 -->
   <div id="selectContactView" class="view">
     <div class="nav-bar">
       <div class="back-btn" onclick="openView('wechatView')">取消</div>
@@ -141,7 +142,7 @@
     </div>
   </div>
 
-  <!-- 添加/修改联系人界面 (通讯录页面点击+新建时弹出) -->
+  <!-- 添加/修改联系人界面 -->
   <div id="contactFormView" class="view">
     <div class="nav-bar">
       <div class="back-btn" onclick="openView('wechatView')">取消</div>
@@ -156,7 +157,6 @@
         </div>
         <input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)">
       </div>
-      
       <div class="form-group">
         <label>角色名字</label>
         <input type="text" id="formContactName" placeholder="例如：猫娘、诸葛亮">
@@ -169,7 +169,6 @@
         <label>自定义开场白 (选填)</label>
         <textarea id="formContactGreeting" placeholder="例如：主人，您回来啦！"></textarea>
       </div>
-      
       <button class="submit-btn" onclick="saveContact()" id="saveContactBtn">保存联系人</button>
       <button class="chat-btn" onclick="goToChatFromForm()" id="goChatBtn" style="display: none;">发消息</button>
       <button class="delete-btn" onclick="deleteContact()" id="deleteContactBtn" style="display: none;">删除联系人</button>
@@ -236,6 +235,13 @@
     loadContacts();
     renderContacts();
     renderChats();
+  });
+
+  // 核心修复：防止 iOS 键盘收起后，页面下方留下一大块白底的诡异 Bug
+  document.addEventListener('focusout', () => {
+    setTimeout(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+    }, 100);
   });
 
   function openView(viewId) {
