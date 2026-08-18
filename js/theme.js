@@ -2,12 +2,67 @@ function loadTheme() {
   const savedWallpaper = localStorage.getItem('theme_wallpaper');
   if (savedWallpaper) applyThemeWallpaper(savedWallpaper);
   
+  const savedLockWp = localStorage.getItem('theme_lock_wallpaper');
+  if (savedLockWp) applyLockWallpaper(savedLockWp);
+  
   loadCustomFontFromDB(); 
   
   const savedIcons = JSON.parse(localStorage.getItem('theme_icons') || '{}');
   applyThemeIcons(savedIcons);
 }
 
+// 锁屏壁纸功能
+function applyLockWallpaper(base64) {
+  const lockScreen = document.getElementById('lockScreen');
+  const preview = document.getElementById('lockWpPreview');
+  const placeholder = document.getElementById('lockWpPlaceholder');
+  if (base64) {
+    lockScreen.style.background = `url(${base64}) no-repeat center center / cover`;
+    if(preview) { preview.src = base64; preview.style.display = 'block'; placeholder.style.display = 'none'; }
+  } else {
+    lockScreen.style.background = 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)';
+    if(preview) { preview.src = ''; preview.style.display = 'none'; placeholder.style.display = 'block'; }
+  }
+}
+
+function uploadLockWallpaper(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const maxSize = 1080;
+      let width = img.width, height = img.height;
+      if (width > maxSize || height > maxSize) {
+        if (width > height) { height *= maxSize / width; width = maxSize; } 
+        else { width *= maxSize / height; height = maxSize; }
+      }
+      canvas.width = width; canvas.height = height;
+      ctx.drawImage(img, 0, 0, width, height);
+      const base64 = canvas.toDataURL('image/jpeg', 0.6); 
+      
+      try {
+        localStorage.setItem('theme_lock_wallpaper', base64);
+        applyLockWallpaper(base64);
+      } catch(err) {
+        alert('壁纸尺寸太大导致存储失败，请尝试选择较小的图片。');
+      }
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+function resetLockWallpaper() {
+  localStorage.removeItem('theme_lock_wallpaper');
+  applyLockWallpaper(null);
+}
+
+// 桌面壁纸功能
 function applyThemeWallpaper(base64) {
   const desktop = document.getElementById('desktop');
   const preview = document.getElementById('wallpaperPreview');
@@ -120,6 +175,7 @@ async function loadCustomFontFromDB() {
 async function uploadThemeFont(event) {
   const file = event.target.files[0];
   if (!file) return;
+
   try {
     document.getElementById('fontInput').disabled = true;
     const db = await openDB();
@@ -130,6 +186,7 @@ async function uploadThemeFont(event) {
       request.onsuccess = () => resolve();
       request.onerror = () => reject(tx.error);
     });
+
     applyThemeFont(file);
     alert('字体更换成功！(支持大文件)');
   } catch (err) {
@@ -150,6 +207,7 @@ async function resetThemeFont() {
       request.onsuccess = () => resolve();
     });
   } catch (err) {}
+  
   applyThemeFont(null);
   document.getElementById('fontInput').value = '';
 }
@@ -165,6 +223,7 @@ function applyThemeIcons(iconsObj) {
   defaultApps.forEach(app => {
     const deskIcon = document.getElementById(`desk-icon-${app.id}`);
     const editIcon = document.getElementById(`edit-icon-${app.id}`);
+    
     if (iconsObj[app.id]) {
       const imgHtml = `<img src="${iconsObj[app.id]}" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">`;
       if(deskIcon) { deskIcon.innerHTML = imgHtml; deskIcon.style.background = 'transparent'; }
@@ -188,6 +247,7 @@ function uploadThemeIcon(appId, event) {
       canvas.width = 120; canvas.height = 120; 
       ctx.drawImage(img, 0, 0, 120, 120);
       const base64 = canvas.toDataURL('image/png', 0.9);
+      
       let icons = JSON.parse(localStorage.getItem('theme_icons') || '{}');
       icons[appId] = base64;
       try {
