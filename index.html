@@ -8,93 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="waiwai phone">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
- <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-html, body { 
-  width: 100%; 
-  height: 100%; 
-  max-width: 100vw;
-  overflow: hidden; 
-  overflow-x: hidden;
-  background-color: #f7f7f7; 
-}
-  
-#app { 
-  width: 100%; 
-  height: 100%; 
-  height: 100dvh; 
-  position: relative; 
-  overflow: hidden; 
-}
-  
-  .view { 
-    position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
-    background: #fff; transform: translateX(100%); 
-    transition: transform 0.25s ease-in-out, visibility 0.25s; /* 增加 visibility 的过渡 */
-    display: flex; flex-direction: column; z-index: 1; 
-    visibility: hidden; /* 未激活时完全不可见，也不参与布局宽度计算 */
-  }
-  .view.active { 
-    transform: translateX(0); 
-    z-index: 10; 
-    visibility: visible; /* 激活时可见 */
-  }
-  
-  .nav-bar { position: relative; height: 50px; background: #ededed; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #d9d9d9; flex-shrink: 0; }
-  .nav-bar .back-btn, .nav-bar .action-btn { color: #07c160; font-size: 16px; cursor: pointer; user-select: none; position: relative; z-index: 2; }
-  .nav-bar .title { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 600; font-size: 17px; color: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 60%; text-align: center; z-index: 1; }
-  .typing-status { font-size: 11px; color: #888; font-weight: normal; margin-top: 2px; display: none; }
-
-  #desktop { background: linear-gradient(135deg, #2c3e50 0%, #000000 100%); padding: 40px 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; align-content: start; transform: translateX(0); z-index: 1; }
-  .app-icon { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
-  .app-icon .icon { width: 60px; height: 60px; border-radius: 14px; margin-bottom: 8px; display: flex; justify-content: center; align-items: center; font-size: 28px; color: white; }
-  .app-icon .label { color: #fff; font-size: 12px; }
-  .bg-wechat { background: #07c160; }
-  .bg-settings { background: #636e72; }
-  .bg-worldbook { background: #e1b12c; } 
-
-  .tab-content { flex: 1; overflow-y: auto; background: #f7f7f7; }
-  .tab-bar { height: 55px; background: #f7f7f7; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-around; align-items: center; flex-shrink: 0; }
-  .tab-item { display: flex; flex-direction: column; align-items: center; color: #999; font-size: 11px; cursor: pointer; }
-  .tab-item.active { color: #07c160; }
-  .tab-item .tab-icon { font-size: 20px; margin-bottom: 2px; }
-
-  .list-item { display: flex; align-items: center; padding: 12px 15px; background: #fff; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
-  .list-item:active { background: #ececec; }
-  .list-item .avatar { width: 45px; height: 45px; border-radius: 6px; background: #07c160; color: white; display: flex; justify-content: center; align-items: center; font-size: 20px; font-weight: bold; margin-right: 12px; flex-shrink: 0; overflow: hidden; }
-  .list-item .info { flex: 1; overflow: hidden; }
-  .list-item .name { font-size: 16px; color: #000; margin-bottom: 4px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
-  .list-item .desc { font-size: 13px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-  #chatRoom { background: #f3f3f3; }
-  .chat-history { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 15px; }
-  .message { display: flex; max-width: 85%; }
-  .message.user { align-self: flex-end; flex-direction: row-reverse; }
-  .message.bot { align-self: flex-start; }
-  
-  .msg-avatar { width: 38px; height: 38px; border-radius: 4px; background: #ccc; flex-shrink: 0; display: flex; justify-content: center; align-items: center; color: white; font-weight: bold; overflow: hidden; }
-  .message.user .msg-avatar { background: #007aff; }
-  .message.bot .msg-avatar { background: #07c160; }
-  .bubble { padding: 10px 14px; border-radius: 8px; font-size: 15px; line-height: 1.4; word-break: break-all; margin: 0 10px; }
-  .message.user .bubble { background: #95ec69; color: #000; }
-  .message.bot .bubble { background: #fff; color: #000; }
-
-  .chat-input-area { background: #f6f6f6; border-top: 1px solid #e5e5e5; padding: 10px 15px; display: flex; gap: 10px; align-items: center; }
-  .chat-input-area textarea { flex: 1; border: 1px solid #ddd; border-radius: 4px; padding: 8px; font-size: 16px; resize: none; max-height: 80px; outline: none; }
-  .send-btn { background: #07c160; color: white; border: none; border-radius: 4px; padding: 8px 16px; font-size: 16px; cursor: pointer; }
-
-  .form-container { padding: 20px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; }
-  .form-group label { display: block; font-size: 14px; color: #666; margin-bottom: 6px; }
-  .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 16px; outline: none; background: #fff; }
-  .form-group textarea { height: 80px; resize: vertical; }
-  .submit-btn { width: 100%; background: #07c160; color: white; border: none; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; text-align: center; }
-  .chat-btn { width: 100%; background: #007aff; color: white; border: none; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 5px; }
-  .delete-btn { width: 100%; background: #fff; color: #ff3b30; border: 1px solid #ff3b30; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 5px; }
-
-  .avatar-uploader { width: 80px; height: 80px; border-radius: 8px; background: #e5e5e5; display: flex; justify-content: center; align-items: center; cursor: pointer; overflow: hidden; border: 1px dashed #ccc; margin-bottom: 5px; }
-  .avatar-uploader img { width: 100%; height: 100%; object-fit: cover; }
-  .avatar-uploader span { font-size: 12px; color: #888; }
-</style>
+<!-- 引入外部 CSS 样式文件 -->
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -102,16 +17,82 @@ html, body {
   <!-- 桌面 -->
   <div id="desktop" class="view active">
     <div class="app-icon" onclick="openView('wechatView')">
-      <div class="icon bg-wechat">💬</div>
+      <div class="icon bg-wechat" id="desk-icon-wechat">💬</div>
       <div class="label">微信</div>
     </div>
     <div class="app-icon" onclick="openView('worldBookMainView')">
-      <div class="icon bg-worldbook">📖</div>
+      <div class="icon bg-worldbook" id="desk-icon-worldbook">📖</div>
       <div class="label">世界书</div>
     </div>
+    <div class="app-icon" onclick="openView('themeView')">
+      <div class="icon bg-theme" id="desk-icon-theme">🎨</div>
+      <div class="label">美化</div>
+    </div>
     <div class="app-icon" onclick="openView('settingsView')">
-      <div class="icon bg-settings">⚙️</div>
+      <div class="icon bg-settings" id="desk-icon-settings">⚙️</div>
       <div class="label">设置</div>
+    </div>
+  </div>
+
+  <!-- 美化界面 -->
+  <div id="themeView" class="view">
+    <div class="nav-bar">
+      <div class="back-btn" onclick="openView('desktop')">＜ 桌面</div>
+      <div class="title">系统美化</div>
+      <div style="opacity: 0;">空</div>
+    </div>
+    <div class="form-container" style="overflow-y: auto;">
+      <div class="form-group">
+        <label style="font-weight: bold; color: #000;">🎨 桌面壁纸</label>
+        <div style="display: flex; gap: 15px; align-items: flex-end;">
+          <div class="avatar-uploader" style="width: 100px; height: 160px; border-radius: 12px;" onclick="document.getElementById('wallpaperInput').click()">
+            <img id="wallpaperPreview" src="" style="display: none;">
+            <span id="wallpaperPlaceholder">点击选图</span>
+          </div>
+          <button class="delete-btn" style="padding: 8px 12px; font-size: 14px; margin-bottom: 5px;" onclick="resetThemeWallpaper()">恢复默认</button>
+        </div>
+        <input type="file" id="wallpaperInput" accept="image/*" style="display:none;" onchange="uploadThemeWallpaper(event)">
+      </div>
+      <hr style="border:0; border-top:1px dashed #ccc;">
+      
+      <div class="form-group">
+        <label style="font-weight: bold; color: #000;">🔤 全局字体</label>
+        <input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" onchange="uploadThemeFont(event)" style="font-size: 14px;">
+        <div style="font-size:12px; color:#ff3b30; margin-top:4px; line-height: 1.4;">
+          ⚠️ 注意：浏览器本地存储容量有限(约5MB)。请确保上传的字体文件小于 3MB，否则可能导致保存失败。
+        </div>
+        <button class="delete-btn" style="padding: 8px 12px; font-size: 14px;" onclick="resetThemeFont()">恢复默认字体</button>
+      </div>
+      <hr style="border:0; border-top:1px dashed #ccc;">
+      
+      <div class="form-group">
+        <label style="font-weight: bold; color: #000;">📱 自定义应用图标</label>
+        <div style="font-size:12px; color:#888; margin-bottom: 8px;">点击下方图标即可替换自己的图片：</div>
+        
+        <div class="icon-list-grid">
+          <div class="icon-edit-item" onclick="document.getElementById('iconInputWechat').click()">
+            <div class="icon-preview bg-wechat" id="edit-icon-wechat">💬</div>
+            <span>微信</span>
+            <input type="file" id="iconInputWechat" accept="image/*" style="display:none;" onchange="uploadThemeIcon('wechat', event)">
+          </div>
+          <div class="icon-edit-item" onclick="document.getElementById('iconInputWorldbook').click()">
+            <div class="icon-preview bg-worldbook" id="edit-icon-worldbook">📖</div>
+            <span>世界书</span>
+            <input type="file" id="iconInputWorldbook" accept="image/*" style="display:none;" onchange="uploadThemeIcon('worldbook', event)">
+          </div>
+          <div class="icon-edit-item" onclick="document.getElementById('iconInputTheme').click()">
+            <div class="icon-preview bg-theme" id="edit-icon-theme">🎨</div>
+            <span>美化</span>
+            <input type="file" id="iconInputTheme" accept="image/*" style="display:none;" onchange="uploadThemeIcon('theme', event)">
+          </div>
+          <div class="icon-edit-item" onclick="document.getElementById('iconInputSettings').click()">
+            <div class="icon-preview bg-settings" id="edit-icon-settings">⚙️</div>
+            <span>设置</span>
+            <input type="file" id="iconInputSettings" accept="image/*" style="display:none;" onchange="uploadThemeIcon('settings', event)">
+          </div>
+        </div>
+        <button class="delete-btn" style="padding: 8px 12px; font-size: 14px; margin-top: 15px;" onclick="resetThemeIcons()">恢复全部默认图标</button>
+      </div>
     </div>
   </div>
 
@@ -149,7 +130,6 @@ html, body {
         </div>
         <input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)">
       </div>
-      
       <div class="form-group">
         <label>角色名字</label>
         <input type="text" id="formContactName" placeholder="例如：猫娘、诸葛亮">
@@ -162,7 +142,6 @@ html, body {
         <label>自定义开场白 (选填)</label>
         <textarea id="formContactGreeting" placeholder="例如：主人，您回来啦！"></textarea>
       </div>
-      
       <button class="submit-btn" onclick="saveContact()" id="saveContactBtn">保存联系人</button>
       <button class="chat-btn" onclick="goToChatFromForm()" id="goChatBtn" style="display: none;">发消息</button>
       <button class="delete-btn" onclick="deleteContact()" id="deleteContactBtn" style="display: none;">删除联系人</button>
@@ -176,9 +155,7 @@ html, body {
       <div class="title">世界书</div>
       <div class="action-btn" onclick="openWorldBookForm()">＋添加</div>
     </div>
-    <div class="tab-content" id="wbListContainer">
-       <!-- 列表内容动态渲染 -->
-    </div>
+    <div class="tab-content" id="wbListContainer"></div>
   </div>
 
   <!-- 世界书：添加/修改条目界面 -->
@@ -191,9 +168,7 @@ html, body {
     <div class="form-container">
       <div class="form-group">
         <label>作用范围 (挂载给指定 AI)</label>
-        <select id="formWbBindContact">
-          <!-- 动态生成 -->
-        </select>
+        <select id="formWbBindContact"></select>
       </div>
       <div class="form-group">
         <label>触发方式</label>
@@ -219,7 +194,6 @@ html, body {
           <option value="user_after">用户最后一条消息 (User) 后</option>
         </select>
       </div>
-      
       <button class="submit-btn" onclick="saveWorldBook()">保存词条</button>
       <button class="delete-btn" onclick="deleteWorldBook()" id="deleteWbBtn" style="display: none;">删除词条</button>
     </div>
@@ -274,692 +248,7 @@ html, body {
   </div>
 </div>
 
-<script>
-  let contacts = [];
-  let worldBooks = []; 
-  
-  let currentContactId = null;
-  let editingContactId = null;
-  let editingWbId = null; 
-  let tempAvatarBase64 = '';
-  let isWaitingForAi = false;
-
-  document.addEventListener('DOMContentLoaded', () => {
-    loadSettings();
-    loadContacts();
-    loadWorldBooks();
-    renderContacts();
-    renderChats();
-    renderWorldBooks();
-  });
-
-  function openView(viewId) {
-    document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
-    document.getElementById(viewId).classList.add('active');
-    
-    if (viewId !== 'chatRoom') {
-       isWaitingForAi = false;
-       updateSendButtonState();
-    }
-    if (viewId === 'worldBookMainView') {
-      renderWorldBooks();
-    }
-  }
-
-  function switchTab(tabName) {
-    const tabs = document.querySelectorAll('.tab-item');
-    tabs.forEach(t => t.classList.remove('active'));
-    
-    if (tabName === 'chats') {
-      tabs[0].classList.add('active');
-      document.getElementById('tabChats').style.display = 'block';
-      document.getElementById('tabContacts').style.display = 'none';
-      document.getElementById('wechatTitle').innerText = '微信';
-      renderChats();
-    } else {
-      tabs[1].classList.add('active');
-      document.getElementById('tabChats').style.display = 'none';
-      document.getElementById('tabContacts').style.display = 'block';
-      document.getElementById('wechatTitle').innerText = '通讯录';
-      renderContacts();
-    }
-  }
-
-  // === 世界书管理 (World Book) ===
-  function loadWorldBooks() {
-    const data = localStorage.getItem('wechat_worldbooks');
-    if (data) worldBooks = JSON.parse(data);
-  }
-
-  function saveWorldBooks() {
-    localStorage.setItem('wechat_worldbooks', JSON.stringify(worldBooks));
-  }
-
-  function toggleWbTriggerMode() {
-    const mode = document.getElementById('formWbTriggerMode').value;
-    document.getElementById('wbKeywordGroup').style.display = mode === 'always' ? 'none' : 'block';
-  }
-
-  function renderWorldBooks() {
-    const container = document.getElementById('wbListContainer');
-    container.innerHTML = '';
-    
-    if (worldBooks.length === 0) {
-      container.innerHTML = '<div style="text-align:center; padding: 30px; color: #999; font-size: 14px;">暂无世界书词条，点击右上角添加</div>';
-      return;
-    }
-
-    worldBooks.forEach(wb => {
-      const item = document.createElement('div');
-      item.className = 'list-item';
-      item.onclick = () => openWorldBookForm(wb.id);
-
-      const icon = document.createElement('div');
-      icon.className = 'avatar';
-      icon.style.background = '#e1b12c';
-      icon.style.fontSize = '14px';
-      icon.innerText = 'W';
-
-      // 显示标签
-      let bindName = '🌍全局';
-      if (wb.bindContactId && wb.bindContactId !== 'all') {
-        let c = contacts.find(x => x.id === wb.bindContactId);
-        bindName = c ? `👤 ${c.name}` : '👤 已删角色';
-      }
-      let triggerModeName = wb.triggerMode === 'always' ? '⚡常驻' : '🔑关键词';
-      let tagsHTML = `<span style="font-size:10px; background:#e8f4ff; color:#007aff; padding:2px 4px; border-radius:4px;">${bindName}</span>
-                      <span style="font-size:10px; background:#fff2e8; color:#ff9500; padding:2px 4px; border-radius:4px;">${triggerModeName}</span>`;
-      
-      let keyHTML = wb.triggerMode === 'always' ? '(全部消息强制注入)' : wb.keywords.join(', ');
-
-      const info = document.createElement('div');
-      info.className = 'info';
-      info.innerHTML = `<div class="name">${tagsHTML} <span style="font-size:15px;">${keyHTML}</span></div><div class="desc">${wb.content}</div>`;
-
-      item.appendChild(icon);
-      item.appendChild(info);
-      container.appendChild(item);
-    });
-  }
-
-  function openWorldBookForm(wbId = null) {
-    editingWbId = wbId;
-    
-    // 初始化绑定角色下拉框
-    const bindSelect = document.getElementById('formWbBindContact');
-    bindSelect.innerHTML = '<option value="all">🌍 全局有效 (所有角色)</option>';
-    contacts.forEach(c => {
-      const opt = document.createElement('option');
-      opt.value = c.id;
-      opt.innerText = '👤 仅针对角色: ' + c.name;
-      bindSelect.appendChild(opt);
-    });
-
-    const titleEl = document.getElementById('wbFormTitle');
-    const keywordInput = document.getElementById('formWbKeywords');
-    const contentInput = document.getElementById('formWbContent');
-    const posSelect = document.getElementById('formWbPosition');
-    const triggerModeSelect = document.getElementById('formWbTriggerMode');
-    const delBtn = document.getElementById('deleteWbBtn');
-
-    if (wbId) {
-      const wb = worldBooks.find(x => x.id === wbId);
-      titleEl.innerText = '修改词条';
-      keywordInput.value = wb.keywords ? wb.keywords.join(',') : '';
-      contentInput.value = wb.content;
-      posSelect.value = wb.position || 'system_after';
-      triggerModeSelect.value = wb.triggerMode || 'keyword';
-      bindSelect.value = wb.bindContactId || 'all';
-      delBtn.style.display = 'block';
-    } else {
-      titleEl.innerText = '添加词条';
-      keywordInput.value = '';
-      contentInput.value = '';
-      posSelect.value = 'system_after';
-      triggerModeSelect.value = 'keyword';
-      bindSelect.value = 'all';
-      delBtn.style.display = 'none';
-    }
-    
-    toggleWbTriggerMode();
-    openView('worldBookFormView');
-  }
-
-  function saveWorldBook() {
-    const triggerMode = document.getElementById('formWbTriggerMode').value;
-    const bindContactId = document.getElementById('formWbBindContact').value;
-    const keywordStr = document.getElementById('formWbKeywords').value.trim();
-    const content = document.getElementById('formWbContent').value.trim();
-    const position = document.getElementById('formWbPosition').value;
-
-    if (!content) return alert('请填写插入内容！');
-    if (triggerMode === 'keyword' && !keywordStr) return alert('关键词触发模式下，必须填写关键词！');
-    
-    let keywords = [];
-    if (triggerMode === 'keyword') {
-      keywords = keywordStr.replace(/，/g, ',').split(',').map(k => k.trim()).filter(k => k);
-    }
-
-    if (editingWbId) {
-      const wb = worldBooks.find(x => x.id === editingWbId);
-      wb.triggerMode = triggerMode;
-      wb.bindContactId = bindContactId;
-      wb.keywords = keywords;
-      wb.content = content;
-      wb.position = position;
-    } else {
-      worldBooks.push({
-        id: 'wb_' + Date.now(),
-        triggerMode: triggerMode,
-        bindContactId: bindContactId,
-        keywords: keywords,
-        content: content,
-        position: position
-      });
-    }
-    saveWorldBooks();
-    openView('worldBookMainView');
-  }
-
-  function deleteWorldBook() {
-    if(confirm('确定要删除这个词条吗？')) {
-      worldBooks = worldBooks.filter(wb => wb.id !== editingWbId);
-      saveWorldBooks();
-      openView('worldBookMainView');
-    }
-  }
-
-
-  // === API 设置管理 ===
-  function loadSettings() {
-    document.getElementById('apiKeyInput').value = localStorage.getItem('apiKey') || '';
-    document.getElementById('apiUrlInput').value = localStorage.getItem('apiUrl') || 'https://api.openai.com/v1';
-    const savedModel = localStorage.getItem('apiModel');
-    if (savedModel) {
-      const sel = document.getElementById('apiModelInput');
-      sel.innerHTML = `<option value="${savedModel}">${savedModel}</option>`;
-      sel.value = savedModel;
-    }
-  }
-
-  function saveSettings() {
-    localStorage.setItem('apiKey', document.getElementById('apiKeyInput').value.trim());
-    localStorage.setItem('apiUrl', document.getElementById('apiUrlInput').value.trim());
-    localStorage.setItem('apiModel', document.getElementById('apiModelInput').value.trim());
-    alert('配置已保存！');
-    openView('desktop');
-  }
-
-  function showStatus(text, color = '#666') {
-    const div = document.getElementById('statusInfo');
-    div.style.display = 'block';
-    div.style.color = color;
-    div.innerText = text;
-  }
-
-  async function fetchModels() {
-    let baseUrl = document.getElementById('apiUrlInput').value.trim();
-    const apiKey = document.getElementById('apiKeyInput').value.trim();
-    if (!baseUrl) return alert('请先填写【API 基础地址】！');
-
-    baseUrl = baseUrl.replace(/\/+$/, '');
-    if (baseUrl.endsWith('/chat/completions')) baseUrl = baseUrl.replace('/chat/completions', '');
-
-    const selectEl = document.getElementById('apiModelInput');
-    selectEl.innerHTML = '<option value="">正在获取...</option>';
-    showStatus('⏳ 正在向接口请求...', '#ff9500');
-
-    let models = [];
-    try {
-      const urlObj = new URL(baseUrl);
-      const origin = urlObj.origin;
-      const headers = { 'Content-Type': 'application/json' };
-      if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
-
-      let isLocalOllama = false;
-      try {
-        const oRes = await fetch(origin + '/api/tags');
-        if (oRes.ok) {
-          const oData = await oRes.json();
-          if (oData.models) {
-            models = oData.models.map(m => m.name);
-            isLocalOllama = true;
-          }
-        }
-      } catch (e) { }
-
-      if (!isLocalOllama) {
-        const cRes = await fetch(baseUrl + '/models', { headers });
-        if (cRes.ok) {
-          const cData = await cRes.json();
-          if (cData.data) models = cData.data.map(m => m.id);
-        } else {
-          throw new Error('HTTP ' + cRes.status);
-        }
-      }
-
-      if (models.length > 0) {
-        showStatus(`✅ 成功获取 ${models.length} 个模型！`, '#07c160');
-        selectEl.innerHTML = '';
-        models.forEach(m => {
-          const opt = document.createElement('option');
-          opt.value = m;
-          opt.innerText = m;
-          selectEl.appendChild(opt);
-        });
-        const savedModel = localStorage.getItem('apiModel');
-        if (savedModel && models.includes(savedModel)) selectEl.value = savedModel;
-      } else {
-        showStatus('❌ 接口连接成功，但没有返回任何可用模型。', 'red');
-        selectEl.innerHTML = '<option value="">未获取到模型</option>';
-      }
-    } catch (error) {
-      showStatus(`❌ 获取失败: ${error.message}`, 'red');
-      selectEl.innerHTML = '<option value="">获取失败</option>';
-    }
-  }
-
-
-  // === 联系人与聊天记录管理 ===
-  function loadContacts() {
-    const data = localStorage.getItem('wechat_contacts');
-    if (data) {
-      contacts = JSON.parse(data);
-    } else {
-      contacts = [{
-        id: 'default_1',
-        name: '小助手',
-        persona: '你是一个热心的AI助理，用简短友好的语言回答问题。',
-        greeting: '你好！我是小助手，请问有什么可以帮您？',
-        avatar: '',
-        history: [{ sender: 'bot', text: '你好！我是小助手，请问有什么可以帮您？' }]
-      }];
-      saveContacts();
-    }
-  }
-
-  function saveContacts() {
-    localStorage.setItem('wechat_contacts', JSON.stringify(contacts));
-  }
-
-  function handleAvatarUpload(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        const maxSize = 200;
-        let width = img.width;
-        let height = img.height;
-        if (width > height && width > maxSize) {
-          height *= maxSize / width; width = maxSize;
-        } else if (height > maxSize) {
-          width *= maxSize / height; height = maxSize;
-        }
-        canvas.width = width; canvas.height = height;
-        ctx.drawImage(img, 0, 0, width, height);
-        
-        tempAvatarBase64 = canvas.toDataURL('image/jpeg', 0.8);
-        document.getElementById('avatarPreview').src = tempAvatarBase64;
-        document.getElementById('avatarPreview').style.display = 'block';
-        document.getElementById('avatarPlaceholder').style.display = 'none';
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function openContactForm(contactId = null) {
-    editingContactId = contactId;
-    const titleEl = document.getElementById('contactFormTitle');
-    const nameInput = document.getElementById('formContactName');
-    const personaInput = document.getElementById('formContactPersona');
-    const greetingInput = document.getElementById('formContactGreeting');
-    const avatarPreview = document.getElementById('avatarPreview');
-    const avatarPlaceholder = document.getElementById('avatarPlaceholder');
-    const goChatBtn = document.getElementById('goChatBtn');
-    const delBtn = document.getElementById('deleteContactBtn');
-
-    if (contactId) {
-      const c = contacts.find(x => x.id === contactId);
-      titleEl.innerText = '修改联系人资料';
-      nameInput.value = c.name;
-      personaInput.value = c.persona;
-      greetingInput.value = c.greeting || '';
-      tempAvatarBase64 = c.avatar || '';
-      goChatBtn.style.display = 'block';
-      delBtn.style.display = 'block';
-    } else {
-      titleEl.innerText = '添加新角色';
-      nameInput.value = '';
-      personaInput.value = '';
-      greetingInput.value = '';
-      tempAvatarBase64 = '';
-      goChatBtn.style.display = 'none';
-      delBtn.style.display = 'none';
-    }
-    
-    if (tempAvatarBase64) {
-      avatarPreview.src = tempAvatarBase64;
-      avatarPreview.style.display = 'block';
-      avatarPlaceholder.style.display = 'none';
-    } else {
-      avatarPreview.src = '';
-      avatarPreview.style.display = 'none';
-      avatarPlaceholder.style.display = 'block';
-    }
-    document.getElementById('avatarInput').value = '';
-    openView('contactFormView');
-  }
-
-  function saveContact() {
-    const name = document.getElementById('formContactName').value.trim();
-    const persona = document.getElementById('formContactPersona').value.trim();
-    const greeting = document.getElementById('formContactGreeting').value.trim();
-
-    if (!name || !persona) return alert('请填写名字和人设！');
-
-    if (editingContactId) {
-      const c = contacts.find(x => x.id === editingContactId);
-      c.name = name;
-      c.persona = persona;
-      c.greeting = greeting;
-      c.avatar = tempAvatarBase64;
-    } else {
-      const newContact = {
-        id: 'contact_' + Date.now(),
-        name: name,
-        persona: persona,
-        greeting: greeting,
-        avatar: tempAvatarBase64,
-        history: []
-      };
-      if (greeting) newContact.history.push({ sender: 'bot', text: greeting });
-      contacts.push(newContact);
-    }
-    saveContacts();
-    switchTab('contacts');
-    openView('wechatView');
-  }
-
-  function goToChatFromForm() {
-    if (editingContactId) openChatRoom(editingContactId);
-  }
-
-  function deleteContact() {
-    if(confirm('确定要删除这个角色吗？')) {
-      contacts = contacts.filter(c => c.id !== editingContactId);
-      saveContacts();
-      switchTab('contacts');
-      openView('wechatView');
-    }
-  }
-
-  function renderContacts() {
-    const container = document.getElementById('contactListContainer');
-    container.innerHTML = '';
-    contacts.forEach(c => {
-      const item = document.createElement('div');
-      item.className = 'list-item';
-      item.onclick = () => openContactForm(c.id);
-      const avatar = document.createElement('div');
-      avatar.className = 'avatar';
-      if (c.avatar) avatar.innerHTML = `<img src="${c.avatar}" style="width:100%;height:100%;object-fit:cover;">`;
-      else avatar.innerText = c.name.charAt(0);
-      const info = document.createElement('div');
-      info.className = 'info';
-      info.innerHTML = `<div class="name">${c.name}</div><div class="desc">${c.persona}</div>`;
-      item.appendChild(avatar);
-      item.appendChild(info);
-      container.appendChild(item);
-    });
-  }
-
-  function renderChats() {
-    const container = document.getElementById('chatListContainer');
-    container.innerHTML = '';
-    contacts.forEach(c => {
-      const item = document.createElement('div');
-      item.className = 'list-item';
-      item.onclick = () => openChatRoom(c.id);
-      const avatar = document.createElement('div');
-      avatar.className = 'avatar';
-      if (c.avatar) avatar.innerHTML = `<img src="${c.avatar}" style="width:100%;height:100%;object-fit:cover;">`;
-      else avatar.innerText = c.name.charAt(0);
-      let lastMsg = '暂无消息';
-      if (c.history.length > 0) lastMsg = c.history[c.history.length - 1].text;
-      const info = document.createElement('div');
-      info.className = 'info';
-      info.innerHTML = `<div class="name">${c.name}</div><div class="desc">${lastMsg}</div>`;
-      item.appendChild(avatar);
-      item.appendChild(info);
-      container.appendChild(item);
-    });
-  }
-
-  function openChatRoom(contactId) {
-    currentContactId = contactId;
-    isWaitingForAi = false;
-    updateSendButtonState();
-    const contact = contacts.find(c => c.id === contactId);
-    document.getElementById('chatRoomTitle').innerText = contact.name;
-    document.getElementById('typingStatus').style.display = 'none';
-    renderMessages();
-    openView('chatRoom');
-  }
-
-  function renderMessages() {
-    const historyContainer = document.getElementById('chatHistory');
-    historyContainer.innerHTML = '';
-    const contact = contacts.find(c => c.id === currentContactId);
-
-    contact.history.forEach(msg => {
-      const msgDiv = document.createElement('div');
-      msgDiv.className = `message ${msg.sender}`;
-      
-      const avatarDiv = document.createElement('div');
-      avatarDiv.className = 'msg-avatar';
-      if (msg.sender === 'user') {
-        avatarDiv.innerText = '我';
-      } else {
-        if (contact.avatar) avatarDiv.innerHTML = `<img src="${contact.avatar}" style="width:100%;height:100%;object-fit:cover;">`;
-        else avatarDiv.innerText = contact.name.charAt(0);
-      }
-
-      const bubbleDiv = document.createElement('div');
-      bubbleDiv.className = 'bubble';
-      bubbleDiv.innerText = msg.text;
-
-      msgDiv.appendChild(avatarDiv);
-      msgDiv.appendChild(bubbleDiv);
-      historyContainer.appendChild(msgDiv);
-    });
-    historyContainer.scrollTop = historyContainer.scrollHeight;
-  }
-
-  function updateSendButtonState() {
-    const btn = document.getElementById('sendMsgBtn');
-    const input = document.getElementById('msgInput');
-    if (isWaitingForAi) {
-      btn.innerText = '生成回复';
-      input.value = '';
-      input.placeholder = '点击右侧按钮生成AI回复...';
-      input.disabled = true;
-      btn.style.backgroundColor = '#007aff';
-    } else {
-      btn.innerText = '发送';
-      input.placeholder = '发送消息...';
-      input.disabled = false;
-      btn.style.backgroundColor = '#07c160';
-      input.focus();
-    }
-  }
-  
-  // === 核心逻辑: 世界书拼装 ===
-  function extractWorldBookInjects(textContext, contactId) {
-      let injections = {
-          system_before: [],
-          system_after: [],
-          user_before: [],
-          user_after: []
-      };
-      
-      worldBooks.forEach(wb => {
-          // 1. 检查角色绑定 (如果是指定角色且不匹配当前聊天角色，则跳过)
-          if (wb.bindContactId && wb.bindContactId !== 'all' && wb.bindContactId !== contactId) {
-             return; 
-          }
-          
-          // 2. 检查触发方式
-          let triggered = false;
-          if (wb.triggerMode === 'always') {
-              // 始终激活，无视关键词
-              triggered = true;
-          } else {
-              // 关键词触发
-              if (wb.keywords && wb.keywords.length > 0) {
-                  triggered = wb.keywords.some(kw => textContext.includes(kw));
-              }
-          }
-          
-          if (triggered) {
-              if (injections[wb.position]) {
-                  injections[wb.position].push(wb.content);
-              }
-          }
-      });
-      return injections;
-  }
-
-  // === 核心逻辑: 发送消息 ===
-  async function sendMessage() {
-    if (!currentContactId) return;
-
-    if (!isWaitingForAi) {
-      const input = document.getElementById('msgInput');
-      const text = input.value.trim();
-      if (!text) return;
-
-      const contact = contacts.find(c => c.id === currentContactId);
-      contact.history.push({ sender: 'user', text: text });
-      saveContacts();
-      renderMessages();
-      input.value = '';
-      
-      isWaitingForAi = true;
-      updateSendButtonState();
-      
-    } else {
-      const apiKey = localStorage.getItem('apiKey') || '';
-      let apiUrl = localStorage.getItem('apiUrl'); 
-      const apiModel = localStorage.getItem('apiModel');
-
-      if (!apiUrl || !apiModel) {
-        alert('请先在桌面【设置】中配置 API 接口和选择模型！');
-        isWaitingForAi = false;
-        updateSendButtonState();
-        return;
-      }
-
-      apiUrl = apiUrl.trim().replace(/\/+$/, '');
-      if (!apiUrl.endsWith('/chat/completions')) apiUrl += '/chat/completions';
-
-      const contact = contacts.find(c => c.id === currentContactId);
-      
-      // 取最后一条用户消息去匹配世界书
-      let lastUserMsg = "";
-      for (let i = contact.history.length - 1; i >= 0; i--) {
-          if (contact.history[i].sender === 'user') {
-              lastUserMsg = contact.history[i].text;
-              break;
-          }
-      }
-      
-      // 提取符合条件的世界书注入内容 (传入当前聊天的 contactId)
-      let injections = extractWorldBookInjects(lastUserMsg, currentContactId);
-
-      const messagesPayload = [];
-      
-      // 拼装 System Prompt
-      let systemContent = "";
-      if (injections.system_before.length > 0) systemContent += injections.system_before.join("\n") + "\n\n";
-      systemContent += contact.persona;
-      if (injections.system_after.length > 0) systemContent += "\n\n" + injections.system_after.join("\n");
-      
-      messagesPayload.push({ role: "system", content: systemContent });
-
-      // 拼装历史消息记录 (取最近10条)
-      const recentHistory = contact.history.slice(-10);
-      
-      recentHistory.forEach((m, index) => {
-        let msgRole = m.sender === 'user' ? 'user' : 'assistant';
-        let msgContent = m.text;
-        
-        // 处理 User 层面的世界书注入
-        if (index === recentHistory.length - 1 && msgRole === 'user') {
-            let finalUserText = "";
-            if (injections.user_before.length > 0) finalUserText += injections.user_before.join("\n") + "\n\n";
-            finalUserText += msgContent;
-            if (injections.user_after.length > 0) finalUserText += "\n\n" + injections.user_after.join("\n");
-            msgContent = finalUserText;
-        }
-        
-        messagesPayload.push({
-          role: msgRole,
-          content: msgContent
-        });
-      });
-
-      document.getElementById('typingStatus').style.display = 'block';
-      const sendBtn = document.getElementById('sendMsgBtn');
-      sendBtn.disabled = true;
-      sendBtn.innerText = '生成中...';
-      sendBtn.style.backgroundColor = '#999';
-
-      try {
-        const response = await fetch(apiUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`
-          },
-          body: JSON.stringify({
-            model: apiModel,
-            messages: messagesPayload,
-            temperature: 0.7
-          })
-        });
-
-        const data = await response.json();
-        if (data.error) throw new Error(data.error.message || '接口调用异常');
-
-        const botReply = data.choices[0].message.content;
-        contact.history.push({ sender: 'bot', text: botReply });
-        
-      } catch (error) {
-        contact.history.push({ sender: 'bot', text: `❌ 出错了: ${error.message}` });
-      } finally {
-        document.getElementById('typingStatus').style.display = 'none';
-        isWaitingForAi = false;
-        sendBtn.disabled = false;
-        updateSendButtonState();
-        saveContacts();
-        renderMessages();
-      }
-    }
-  }
-
-  document.getElementById('msgInput').addEventListener('keypress', function(e) {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      if (!isWaitingForAi) {
-        sendMessage();
-      }
-    }
-  });
-</script>
+<!-- 引入外部 JS 逻辑文件 -->
+<script src="script.js"></script>
 </body>
 </html>
