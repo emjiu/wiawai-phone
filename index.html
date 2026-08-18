@@ -135,4 +135,399 @@
   <!-- ================= 智能系统设置界面 ================= -->
   <div id="settingsView" class="view">
     <div class="nav-bar">
-      <div class="back-btn"
+      <div class="back-btn" onclick="openView('desktop')">＜ 桌面</div>
+      <div class="title">API 设置</div>
+      <div></div>
+    </div>
+    <div class="form-container" style="overflow-y: auto;">
+      
+      <div class="form-group">
+        <label>API Key (密钥)</label>
+        <input type="password" id="apiKeyInput" placeholder="填入 API Key">
+      </div>
+      
+      <div class="form-group">
+        <label>API 基础地址 (唯一地址)</label>
+        <input type="text" id="apiUrlInput" placeholder="例如: https://api2.gemai.cc/v1">
+      </div>
+
+      <hr style="border:0; border-top:1px dashed #ccc; margin: 5px 0;">
+
+      <!-- 1. 获取并选择模型 -->
+      <div class="form-group">
+        <label>选择对话模型</label>
+        <div style="display: flex; gap: 8px;">
+          <select id="apiModelInput" style="flex: 1;">
+            <option value="">请先点击右侧获取列表</option>
+          </select>
+          <button onclick="fetchModels()" style="background: #007aff; color: white; border: none; border-radius: 6px; padding: 0 12px; cursor: pointer; white-space: nowrap;">获取列表</button>
+        </div>
+      </div>
+
+      <!-- 2. 拉取新模型 (仅本地有效) -->
+      <div class="form-group">
+        <label>拉取本地新模型 <span style="font-size:12px;color:#999;">(云端API请忽略)</span></label>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="pullModelName" placeholder="填写如 qwen:7b" style="flex: 1;">
+          <button id="pullBtn" onclick="pullModel()" style="background: #ff9500; color: white; border: none; border-radius: 6px; padding: 0 15px; cursor: pointer; white-space: nowrap;">拉取</button>
+        </div>
+      </div>
+
+      <div id="statusInfo" style="font-size: 13px; color: #666; line-height: 1.4; text-align: center; padding: 8px; border-radius: 4px; background: #f0f0f0; display: none;"></div>
+
+      <button class="submit-btn" onclick="saveSettings()" style="margin-top: 10px;">✅ 保存系统配置</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let contacts = [];
+  let currentContactId = null;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadSettings();
+    loadContacts();
+    renderContacts();
+    renderChats();
+  });
+
+  function openView(viewId) {
+    document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+  }
+
+  function switchTab(tabName) {
+    const tabs = document.querySelectorAll('.tab-item');
+    tabs.forEach(t => t.classList.remove('active'));
+    
+    if (tabName === 'chats') {
+      tabs[0].classList.add('active');
+      document.getElementById('tabChats').style.display = 'block';
+      document.getElementById('tabContacts').style.display = 'none';
+      document.getElementById('wechatTitle').innerText = '微信';
+      renderChats();
+    } else {
+      tabs[1].classList.add('active');
+      document.getElementById('tabChats').style.display = 'none';
+      document.getElementById('tabContacts').style.display = 'block';
+      document.getElementById('wechatTitle').innerText = '通讯录';
+      renderContacts();
+    }
+  }
+
+  // --- 本地存储管理 - 设置 ---
+  function loadSettings() {
+    document.getElementById('apiKeyInput').value = localStorage.getItem('apiKey') || '';
+    document.getElementById('apiUrlInput').value = localStorage.getItem('apiUrl') || 'https://api.openai.com/v1';
+    
+    const savedModel = localStorage.getItem('apiModel');
+    if (savedModel) {
+      const sel = document.getElementById('apiModelInput');
+      sel.innerHTML = `<option value="${savedModel}">${savedModel}</option>`;
+      sel.value = savedModel;
+    }
+  }
+
+  function saveSettings() {
+    localStorage.setItem('apiKey', document.getElementById('apiKeyInput').value.trim());
+    localStorage.setItem('apiUrl', document.getElementById('apiUrlInput').value.trim());
+    localStorage.setItem('apiModel', document.getElementById('apiModelInput').value.trim());
+    alert('配置已保存！您可以返回微信开始聊天了。');
+    openView('desktop');
+  }
+
+  function showStatus(text, color = '#666') {
+    const div = document.getElementById('statusInfo');
+    div.style.display = 'block';
+    div.style.color = color;
+    div.innerText = text;
+  }
+
+  // --- 获取所有可用模型列表 (智能兼容云端/本地) ---
+  async function fetchModels() {
+    let baseUrl = document.getElementById('apiUrlInput').value.trim();
+    const apiKey = document.getElementById('apiKeyInput').value.trim();
+    if (!baseUrl) return alert('请先填写【API 基础地址】！');
+
+    baseUrl = baseUrl.replace(/\/+$/, '');
+    if (baseUrl.endsWith('/chat/completions')) {
+      baseUrl = baseUrl.replace('/chat/completions', '');
+    }
+
+    const selectEl = document.getElementById('apiModelInput');
+    selectEl.innerHTML = '<option value="">正在获取...</option>';
+    showStatus('⏳ 正在向接口请求模型列表...', '#ff9500');
+
+    let models = [];
+    try {
+      const urlObj = new URL(baseUrl);
+      const origin = urlObj.origin;
+      const headers = { 'Content-Type': 'application/json' };
+      if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+
+      let isLocalOllama = false;
+
+      // 1. 先尝试获取 Ollama 的模型列表
+      try {
+        const oRes = await fetch(origin + '/api/tags');
+        if (oRes.ok) {
+          const oData = await oRes.json();
+          if (oData.models) {
+            models = oData.models.map(m => m.name);
+            isLocalOllama = true;
+          }
+        }
+      } catch (e) { }
+
+      // 2. 如果不是 Ollama，尝试获取云端 (OpenAI格式) 模型列表
+      if (!isLocalOllama) {
+        const cRes = await fetch(baseUrl + '/models', { headers });
+        if (cRes.ok) {
+          const cData = await cRes.json();
+          if (cData.data) {
+            models = cData.data.map(m => m.id);
+          }
+        } else {
+          throw new Error('HTTP ' + cRes.status);
+        }
+      }
+
+      if (models.length > 0) {
+        showStatus(`✅ 成功获取 ${models.length} 个模型！请在下拉框中选择。`, '#07c160');
+        selectEl.innerHTML = '';
+        models.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m;
+          opt.innerText = m;
+          selectEl.appendChild(opt);
+        });
+        
+        // 尝试恢复之前保存的模型
+        const savedModel = localStorage.getItem('apiModel');
+        if (savedModel && models.includes(savedModel)) {
+          selectEl.value = savedModel;
+        }
+      } else {
+        showStatus('❌ 接口连接成功，但没有返回任何可用模型。', 'red');
+        selectEl.innerHTML = '<option value="">未获取到模型</option>';
+      }
+
+    } catch (error) {
+      showStatus(`❌ 获取失败: ${error.message}\n请检查 API 地址和 Key 是否填写正确。`, 'red');
+      selectEl.innerHTML = '<option value="">获取失败</option>';
+    }
+  }
+
+  // --- 拉取新模型 (仅限本地引擎使用) ---
+  async function pullModel() {
+    let baseUrl = document.getElementById('apiUrlInput').value.trim();
+    const modelToPull = document.getElementById('pullModelName').value.trim();
+
+    if (!baseUrl) return alert('请先填写【API 基础地址】！');
+    if (!modelToPull) return alert('请先填写要拉取的【模型名称】！');
+
+    baseUrl = baseUrl.replace(/\/+$/, '');
+    const btn = document.getElementById('pullBtn');
+    btn.disabled = true;
+    btn.innerText = '拉取中...';
+    showStatus(`⏳ 正在尝试发送拉取请求 [${modelToPull}]...\n(如果是云端API可能会报错，请忽略)`, '#ff9500');
+
+    try {
+      const urlObj = new URL(baseUrl);
+      const origin = urlObj.origin;
+
+      const pullRes = await fetch(origin + '/api/pull', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: modelToPull, stream: false })
+      });
+
+      if (pullRes.ok) {
+        showStatus(`✅ 本地模型 [${modelToPull}] 拉取成功！正在刷新列表...`, '#07c160');
+        document.getElementById('pullModelName').value = ''; // 清空输入框
+        // 拉取成功后自动刷新下拉列表
+        await fetchModels(); 
+      } else {
+        showStatus(`❌ 拉取失败: HTTP ${pullRes.status}\n当前接口不支持拉取(可能为云端接口或未开启跨域)。`, 'red');
+      }
+    } catch (error) {
+      showStatus(`❌ 请求失败: ${error.message}\n请确认当前填写的地址是本地引擎(如Ollama)。`, 'red');
+    } finally {
+      btn.disabled = false;
+      btn.innerText = '拉取';
+    }
+  }
+
+  // --- 本地存储管理 - 联系人与聊天记录 ---
+  function loadContacts() {
+    const data = localStorage.getItem('wechat_contacts');
+    if (data) {
+      contacts = JSON.parse(data);
+    } else {
+      contacts = [{
+        id: 'default_1',
+        name: '小助手',
+        persona: '你是一个热心的AI助理，用简短友好的语言回答问题。',
+        history: []
+      }];
+      saveContacts();
+    }
+  }
+
+  function saveContacts() {
+    localStorage.setItem('wechat_contacts', JSON.stringify(contacts));
+  }
+
+  function addContact() {
+    const name = document.getElementById('newContactName').value.trim();
+    const persona = document.getElementById('newContactPersona').value.trim();
+    if (!name) return alert('请输入角色名字');
+
+    contacts.push({
+      id: 'contact_' + Date.now(),
+      name: name,
+      persona: persona || '你是一个友好的对话助手。',
+      history: []
+    });
+    saveContacts();
+
+    document.getElementById('newContactName').value = '';
+    document.getElementById('newContactPersona').value = '';
+    switchTab('contacts');
+    openView('wechatView');
+  }
+
+  function renderContacts() {
+    const container = document.getElementById('contactListContainer');
+    container.innerHTML = '';
+    contacts.forEach(c => {
+      const item = document.createElement('div');
+      item.className = 'list-item';
+      item.onclick = () => openChatRoom(c.id);
+      item.innerHTML = `
+        <div class="avatar">${c.name[0]}</div>
+        <div class="info">
+          <div class="name">${c.name}</div>
+          <div class="desc">人设: ${c.persona}</div>
+        </div>
+      `;
+      container.appendChild(item);
+    });
+  }
+
+  function renderChats() {
+    const container = document.getElementById('chatListContainer');
+    container.innerHTML = '';
+    contacts.forEach(c => {
+      const lastMsg = c.history.length > 0 ? c.history[c.history.length - 1].text : '暂无消息';
+      const item = document.createElement('div');
+      item.className = 'list-item';
+      item.onclick = () => openChatRoom(c.id);
+      item.innerHTML = `
+        <div class="avatar">${c.name[0]}</div>
+        <div class="info">
+          <div class="name">${c.name}</div>
+          <div class="desc">${lastMsg}</div>
+        </div>
+      `;
+      container.appendChild(item);
+    });
+  }
+
+  function openChatRoom(contactId) {
+    currentContactId = contactId;
+    const contact = contacts.find(c => c.id === contactId);
+    document.getElementById('chatRoomTitle').innerText = contact.name;
+    renderMessages();
+    openView('chatRoom');
+  }
+
+  function renderMessages() {
+    const historyContainer = document.getElementById('chatHistory');
+    historyContainer.innerHTML = '';
+    const contact = contacts.find(c => c.id === currentContactId);
+
+    contact.history.forEach(msg => {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `message ${msg.sender}`;
+      const avatarText = msg.sender === 'user' ? '我' : contact.name[0];
+      msgDiv.innerHTML = `
+        <div class="msg-avatar">${avatarText}</div>
+        <div class="bubble">${msg.text.replace(/\n/g, '<br>')}</div>
+      `;
+      historyContainer.appendChild(msgDiv);
+    });
+    historyContainer.scrollTop = historyContainer.scrollHeight;
+  }
+
+  // --- 发送消息 (智能拼装 URL) ---
+  async function sendMessage() {
+    const input = document.getElementById('msgInput');
+    const text = input.value.trim();
+    if (!text || !currentContactId) return;
+
+    const apiKey = localStorage.getItem('apiKey') || '';
+    let apiUrl = localStorage.getItem('apiUrl'); 
+    const apiModel = localStorage.getItem('apiModel');
+
+    if (!apiUrl || !apiModel) {
+      alert('请先在桌面【设置】中配置 API 接口和选择模型！');
+      return;
+    }
+
+    apiUrl = apiUrl.trim().replace(/\/+$/, '');
+    if (!apiUrl.endsWith('/chat/completions')) {
+      apiUrl += '/chat/completions';
+    }
+
+    const contact = contacts.find(c => c.id === currentContactId);
+    contact.history.push({ sender: 'user', text: text });
+    saveContacts();
+    renderMessages();
+    input.value = '';
+
+    const messagesPayload = [{ role: "system", content: contact.persona }];
+    const recentHistory = contact.history.slice(-10);
+    recentHistory.forEach(m => {
+      messagesPayload.push({
+        role: m.sender === 'user' ? 'user' : 'assistant',
+        content: m.text
+      });
+    });
+
+    try {
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: apiModel,
+          messages: messagesPayload
+        })
+      });
+
+      const data = await response.json();
+      if (data.error) throw new Error(data.error.message || '接口调用异常');
+
+      const botReply = data.choices[0].message.content;
+      contact.history.push({ sender: 'bot', text: botReply });
+      saveContacts();
+      renderMessages();
+    } catch (error) {
+      contact.history.push({ sender: 'bot', text: `❌ 出错了: ${error.message}` });
+      saveContacts();
+      renderMessages();
+    }
+  }
+
+  document.getElementById('msgInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+</script>
+</body>
+</html>
