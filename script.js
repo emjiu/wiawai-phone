@@ -18,6 +18,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function openView(viewId) {
+  // 1. 强制收起软键盘，并修复 iOS 页面上移的空白偏移
+  if (document.activeElement) {
+    document.activeElement.blur();
+  }
+  window.scrollTo(0, 0);
+  document.body.scrollTop = 0;
+
+  // 2. 切换视图
   document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
   document.getElementById(viewId).classList.add('active');
   
@@ -732,7 +740,11 @@ function updateSendButtonState() {
     input.placeholder = '发送消息...';
     input.disabled = false;
     btn.style.backgroundColor = '#07c160';
-    input.focus();
+    
+    // 只有当聊天室是显示状态时，才自动聚焦，防止退出时页面乱跳
+    if (document.getElementById('chatRoom').classList.contains('active')) {
+        input.focus();
+    }
   }
 }
 
