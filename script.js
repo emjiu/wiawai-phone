@@ -53,8 +53,10 @@ function switchTab(tabName) {
 function loadTheme() {
   const savedWallpaper = localStorage.getItem('theme_wallpaper');
   if (savedWallpaper) applyThemeWallpaper(savedWallpaper);
-  const savedFont = localStorage.getItem('theme_font');
-  if (savedFont) applyThemeFont(savedFont);
+  
+  // 字体从 IndexedDB 中异步加载
+  loadCustomFontFromDB(); 
+  
   const savedIcons = JSON.parse(localStorage.getItem('theme_icons') || '{}');
   applyThemeIcons(savedIcons);
 }
@@ -109,16 +111,42 @@ function resetThemeWallpaper() {
   applyThemeWallpaper(null);
 }
 
-function applyThemeFont(base64Font) {
+// --- IndexedDB 字体数据库支持 (支持超大文件) ---
+const DB_NAME = 'WaiWaiDB';
+const DB_VERSION = 1;
+let currentFontUrl = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('assets')) {
+        db.createObjectStore('assets');
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function applyThemeFont(fontBlob) {
   let styleEl = document.getElementById('customFontStyle');
   if (!styleEl) {
     styleEl = document.createElement('style');
     styleEl.id = 'customFontStyle';
     document.head.appendChild(styleEl);
   }
-  if (base64Font) {
+  
+  if (currentFontUrl) {
+    URL.revokeObjectURL(currentFontUrl);
+    currentFontUrl = null;
+  }
+
+  if (fontBlob) {
+    currentFontUrl = URL.createObjectURL(fontBlob);
     styleEl.innerHTML = `
-      @font-face { font-family: 'WaiWaiCustomFont'; src: url('${base64Font}'); }
+      @font-face { font-family: 'WaiWaiCustomFont'; src: url('${currentFontUrl}'); }
       * { font-family: 'WaiWaiCustomFont', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important; }
     `;
   } else {
@@ -126,34 +154,64 @@ function applyThemeFont(base64Font) {
   }
 }
 
-function uploadThemeFont(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  if (file.size > 3 * 1024 * 1024) {
-    alert('字体文件过大(超过3MB)！强行保存会导致浏览器存储崩溃。请使用压缩过的字体文件(woff2)或较小的 ttf。');
-    event.target.value = '';
-    return;
+async function loadCustomFontFromDB() {
+  try {
+    const db = await openDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction('assets', 'readonly');
+      const store = tx.objectStore('assets');
+      const request = store.get('theme_font_file');
+      request.onsuccess = () => {
+        if (request.result) applyThemeFont(request.result);
+        resolve();
+      };
+    });
+  } catch (err) {
+    console.error('无法读取字体数据库', err);
   }
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const base64 = e.target.result;
-    try {
-      localStorage.setItem('theme_font', base64);
-      applyThemeFont(base64);
-      alert('字体更换成功！');
-    } catch (err) {
-      alert('浏览器存储空间不足！无法保存该字体，请清理缓存或选择更小的字体文件。');
-    }
-  };
-  reader.readAsDataURL(file);
-  event.target.value = '';
 }
 
-function resetThemeFont() {
-  localStorage.removeItem('theme_font');
+async function uploadThemeFont(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  try {
+    document.getElementById('fontInput').disabled = true;
+    
+    const db = await openDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('assets', 'readwrite');
+      const store = tx.objectStore('assets');
+      const request = store.put(file, 'theme_font_file');
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(tx.error);
+    });
+
+    applyThemeFont(file);
+    alert('字体更换成功！(支持大文件)');
+  } catch (err) {
+    alert('保存字体失败！可能是浏览器禁止了本地数据库操作。');
+  } finally {
+    document.getElementById('fontInput').disabled = false;
+    event.target.value = '';
+  }
+}
+
+async function resetThemeFont() {
+  try {
+    const db = await openDB();
+    await new Promise((resolve) => {
+      const tx = db.transaction('assets', 'readwrite');
+      const store = tx.objectStore('assets');
+      const request = store.delete('theme_font_file');
+      request.onsuccess = () => resolve();
+    });
+  } catch (err) {}
+  
   applyThemeFont(null);
   document.getElementById('fontInput').value = '';
 }
+// --- 字体功能结束 ---
 
 const defaultApps = [
   { id: 'wechat', emoji: '💬', bg: 'bg-wechat' },
