@@ -12,19 +12,15 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
   html, body { width: 100%; height: 100%; overflow: hidden; background-color: #f7f7f7; }
   
-  /* 全屏应用容器 */
   #app { width: 100vw; height: 100vh; position: relative; overflow: hidden; }
   
-  /* 视图基类 */
   .view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #fff; transform: translateX(100%); transition: transform 0.25s ease-in-out; display: flex; flex-direction: column; z-index: 1; }
   .view.active { transform: translateX(0); z-index: 10; }
   
-  /* 导航栏 */
   .nav-bar { height: 50px; background: #ededed; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #d9d9d9; flex-shrink: 0; }
   .nav-bar .back-btn, .nav-bar .action-btn { color: #07c160; font-size: 16px; cursor: pointer; user-select: none; }
   .nav-bar .title { font-weight: 600; font-size: 17px; color: #000; }
 
-  /* 桌面视图 */
   #desktop { background: linear-gradient(135deg, #2c3e50 0%, #000000 100%); padding: 40px 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; align-content: start; transform: translateX(0); z-index: 1; }
   .app-icon { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
   .app-icon .icon { width: 60px; height: 60px; border-radius: 14px; margin-bottom: 8px; display: flex; justify-content: center; align-items: center; font-size: 28px; color: white; }
@@ -32,14 +28,12 @@
   .bg-wechat { background: #07c160; }
   .bg-settings { background: #636e72; }
 
-  /* 微信主界面 */
   .tab-content { flex: 1; overflow-y: auto; background: #f7f7f7; }
   .tab-bar { height: 55px; background: #f7f7f7; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-around; align-items: center; flex-shrink: 0; }
   .tab-item { display: flex; flex-direction: column; align-items: center; color: #999; font-size: 11px; cursor: pointer; }
   .tab-item.active { color: #07c160; }
   .tab-item .tab-icon { font-size: 20px; margin-bottom: 2px; }
 
-  /* 列表项样式 */
   .list-item { display: flex; align-items: center; padding: 12px 15px; background: #fff; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
   .list-item:active { background: #ececec; }
   .list-item .avatar { width: 45px; height: 45px; border-radius: 6px; background: #07c160; color: white; display: flex; justify-content: center; align-items: center; font-size: 20px; font-weight: bold; margin-right: 12px; flex-shrink: 0; }
@@ -47,7 +41,6 @@
   .list-item .name { font-size: 16px; color: #000; margin-bottom: 4px; }
   .list-item .desc { font-size: 13px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* 聊天窗口 */
   #chatRoom { background: #f3f3f3; }
   .chat-history { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 15px; }
   .message { display: flex; max-width: 85%; }
@@ -64,7 +57,6 @@
   .chat-input-area textarea { flex: 1; border: 1px solid #ddd; border-radius: 4px; padding: 8px; font-size: 15px; resize: none; max-height: 80px; outline: none; }
   .send-btn { background: #07c160; color: white; border: none; border-radius: 4px; padding: 8px 16px; font-size: 15px; cursor: pointer; }
 
-  /* 表单与设置 */
   .form-container { padding: 20px; display: flex; flex-direction: column; gap: 15px; }
   .form-group label { display: block; font-size: 14px; color: #666; margin-bottom: 6px; }
   .form-group input, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 15px; outline: none; }
@@ -94,23 +86,14 @@
       <div class="title" id="wechatTitle">微信</div>
       <div class="action-btn" onclick="openView('addContactView')">＋添加</div>
     </div>
-    <!-- 消息列表页 -->
-    <div id="tabChats" class="tab-content">
-      <div id="chatListContainer"></div>
-    </div>
-    <!-- 通讯录页 -->
-    <div id="tabContacts" class="tab-content" style="display: none;">
-      <div id="contactListContainer"></div>
-    </div>
-    <!-- 微信底部 Tab 栏 -->
+    <div id="tabChats" class="tab-content"><div id="chatListContainer"></div></div>
+    <div id="tabContacts" class="tab-content" style="display: none;"><div id="contactListContainer"></div></div>
     <div class="tab-bar">
       <div class="tab-item active" onclick="switchTab('chats')">
-        <div class="tab-icon">💬</div>
-        <div>微信</div>
+        <div class="tab-icon">💬</div><div>微信</div>
       </div>
       <div class="tab-item" onclick="switchTab('contacts')">
-        <div class="tab-icon">👥</div>
-        <div>通讯录</div>
+        <div class="tab-icon">👥</div><div>通讯录</div>
       </div>
     </div>
   </div>
@@ -125,11 +108,11 @@
     <div class="form-container">
       <div class="form-group">
         <label>角色名字</label>
-        <input type="text" id="newContactName" placeholder="例如：猫娘、诸葛亮、AI助手">
+        <input type="text" id="newContactName" placeholder="例如：猫娘、诸葛亮">
       </div>
       <div class="form-group">
         <label>角色人设 / System Prompt</label>
-        <textarea id="newContactPersona" placeholder="设定角色的说话风格、性格、背景。例如：你是一只说话总带'喵'的傲娇猫娘，对主人非常忠诚。"></textarea>
+        <textarea id="newContactPersona" placeholder="设定角色的说话风格、性格、背景。"></textarea>
       </div>
       <button class="submit-btn" onclick="addContact()">保存联系人</button>
     </div>
@@ -149,7 +132,7 @@
     </div>
   </div>
 
-  <!-- ================= 系统设置界面 (已修改，包含拉取模型功能) ================= -->
+  <!-- ================= 智能系统设置界面 (仅保留一个URL输入框) ================= -->
   <div id="settingsView" class="view">
     <div class="nav-bar">
       <div class="back-btn" onclick="openView('desktop')">＜ 桌面</div>
@@ -158,35 +141,31 @@
     </div>
     <div class="form-container" style="overflow-y: auto;">
       <div class="form-group">
-        <label>API Key</label>
-        <input type="password" id="apiKeyInput" placeholder="sk-xxxxxxxxxxxxxxxx">
+        <label>API Key (密钥)</label>
+        <input type="password" id="apiKeyInput" placeholder="填入 API Key">
       </div>
       <div class="form-group">
-        <label>对话 API 接口地址</label>
-        <input type="text" id="apiUrlInput" placeholder="例如: http://127.0.0.1:11434/v1/chat/completions">
+        <label>API 基础地址</label>
+        <input type="text" id="apiUrlInput" placeholder="例如: https://api2.gemai.cc/v1">
       </div>
       <div class="form-group">
         <label>模型名称 (Model)</label>
-        <input type="text" id="apiModelInput" placeholder="填写要对话或要拉取的模型，如 qwen:7b">
+        <input type="text" id="apiModelInput" placeholder="例如: gpt-3.5-turbo, qwen:7b">
       </div>
 
       <!-- 分割线 -->
-      <hr style="border:0; border-top:1px dashed #ccc; margin: 10px 0;">
+      <hr style="border:0; border-top:1px dashed #ccc; margin: 5px 0;">
 
-      <!-- 拉取模型专区 -->
-      <div class="form-group">
-        <label>自定义拉取模型接口 (Pull API URL)</label>
-        <input type="text" id="pullUrlInput" placeholder="例如: http://127.0.0.1:11434/api/pull">
-      </div>
+      <!-- 智能验证/拉取按钮 -->
       <div class="form-group" style="display: flex; flex-direction: column; gap: 8px;">
         <button id="pullBtn" onclick="pullModel()" style="background: #007aff; color: white; border: none; border-radius: 6px; padding: 12px; font-size: 15px; cursor: pointer; font-weight: bold;">
-          ⬇️ 触发接口拉取模型
+          ⬇️ 验证接口 / 拉取本地模型
         </button>
-        <div id="pullStatus" style="font-size: 13px; color: #666; display: none; line-height: 1.4; text-align: center; padding: 5px; border-radius: 4px; background: #f0f0f0;"></div>
+        <div id="pullStatus" style="font-size: 13px; color: #666; display: none; line-height: 1.4; text-align: center; padding: 8px; border-radius: 4px; background: #f0f0f0;"></div>
       </div>
 
       <!-- 保存配置按钮 -->
-      <button class="submit-btn" onclick="saveSettings()" style="margin-top: 15px;">✅ 保存系统配置</button>
+      <button class="submit-btn" onclick="saveSettings()" style="margin-top: 10px;">✅ 保存系统配置</button>
     </div>
   </div>
 </div>
@@ -229,72 +208,88 @@
   // --- 本地存储管理 - 设置 ---
   function loadSettings() {
     document.getElementById('apiKeyInput').value = localStorage.getItem('apiKey') || '';
-    document.getElementById('apiUrlInput').value = localStorage.getItem('apiUrl') || 'https://api.openai.com/v1/chat/completions';
+    document.getElementById('apiUrlInput').value = localStorage.getItem('apiUrl') || 'https://api.openai.com/v1';
     document.getElementById('apiModelInput').value = localStorage.getItem('apiModel') || 'gpt-3.5-turbo';
-    document.getElementById('pullUrlInput').value = localStorage.getItem('pullUrl') || '';
   }
 
   function saveSettings() {
     localStorage.setItem('apiKey', document.getElementById('apiKeyInput').value.trim());
     localStorage.setItem('apiUrl', document.getElementById('apiUrlInput').value.trim());
     localStorage.setItem('apiModel', document.getElementById('apiModelInput').value.trim());
-    localStorage.setItem('pullUrl', document.getElementById('pullUrlInput').value.trim());
     alert('配置已保存！您可以返回微信开始聊天了。');
     openView('desktop');
   }
 
-  // --- 新增功能：拉取模型 ---
+  // --- 智能拉取与验证模型 (解决 404 报错问题) ---
   async function pullModel() {
+    let baseUrl = document.getElementById('apiUrlInput').value.trim();
     const modelName = document.getElementById('apiModelInput').value.trim();
-    const pullUrl = document.getElementById('pullUrlInput').value.trim();
+    const apiKey = document.getElementById('apiKeyInput').value.trim();
 
-    if (!modelName) {
-      alert('请先填写【模型名称 (Model)】！');
-      return;
-    }
-    if (!pullUrl) {
-      alert('请先填写【自定义拉取模型接口 (Pull API URL)】！');
-      return;
+    if (!baseUrl) return alert('请先填写【API 基础地址】！');
+    if (!modelName) return alert('请先填写【模型名称 (Model)】！');
+
+    // 智能清理 URL
+    baseUrl = baseUrl.replace(/\/+$/, ''); // 去除末尾斜杠
+    if (baseUrl.endsWith('/chat/completions')) {
+      baseUrl = baseUrl.replace('/chat/completions', '');
     }
 
     const btn = document.getElementById('pullBtn');
     const statusDiv = document.getElementById('pullStatus');
-    
     btn.disabled = true;
     btn.style.background = '#aaa';
-    btn.innerText = '正在请求拉取中...';
+    btn.innerText = '正在连接请求中...';
     statusDiv.style.display = 'block';
     statusDiv.style.color = '#ff9500';
-    statusDiv.innerText = `⏳ 正在请求拉取 [${modelName}]...\n(模型文件通常很大，请耐心等待服务器下载完成)`;
+    statusDiv.innerText = `⏳ 正在连接测试...`;
 
     try {
-      const response = await fetch(pullUrl, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ 
-          name: modelName, 
-          model: modelName,
-          stream: false 
-        }) 
-      });
+      const urlObj = new URL(baseUrl);
+      const origin = urlObj.origin;
+      
+      let isOllamaPulled = false;
 
-      if (response.ok) {
-        statusDiv.innerText = `✅ 模型 [${modelName}] 拉取成功！\n请点击下方【保存系统配置】。`;
-        statusDiv.style.color = '#07c160';
-      } else {
-        const errText = await response.text();
-        statusDiv.innerText = `❌ 请求失败: HTTP ${response.status}\n${errText}`;
-        statusDiv.style.color = 'red';
+      // 1. 先默默尝试它是不是需要拉取的本地模型 (Ollama)
+      try {
+        const pullRes = await fetch(origin + '/api/pull', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: modelName, stream: false })
+        });
+        if (pullRes.ok) {
+          isOllamaPulled = true;
+          statusDiv.innerText = `✅ 本地模型 [${modelName}] 拉取下载成功！\n(请点击下方"保存系统配置")`;
+          statusDiv.style.color = '#07c160';
+        }
+      } catch (e) {
+        // 如果它不是本地 Ollama 就会报错，我们忽略这个错，接着往下走去验证云端接口。
       }
+
+      // 2. 如果不是本地拉取，那说明可能是 gemai.cc 这种云端接口，仅作连通性验证
+      if (!isOllamaPulled) {
+        const headers = { 'Content-Type': 'application/json' };
+        if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+
+        const getRes = await fetch(baseUrl + '/models', { method: 'GET', headers: headers });
+        
+        if (getRes.ok) {
+          statusDiv.innerText = `✅ 接口验证成功！\n您填写的属于云端模型 (无需拉取)，可直接去聊天对话！\n(请先点击下方"保存系统配置")`;
+          statusDiv.style.color = '#07c160';
+        } else {
+          const errData = await getRes.text();
+          statusDiv.innerText = `❌ 请求失败: HTTP ${getRes.status}\n请检查 API 地址和 Key 是否填写正确。`;
+          statusDiv.style.color = 'red';
+        }
+      }
+
     } catch (error) {
-      statusDiv.innerText = `❌ 网络或跨域错误: ${error.message}\n请检查接口地址，并确保您的服务器允许跨域请求(CORS)。`;
+      statusDiv.innerText = `❌ 网络连接失败: ${error.message}\n请检查地址格式 (需包含 https://) 并确保网络通畅。`;
       statusDiv.style.color = 'red';
     } finally {
       btn.disabled = false;
       btn.style.background = '#007aff';
-      btn.innerText = '⬇️ 触发接口拉取模型';
+      btn.innerText = '⬇️ 验证接口 / 拉取本地模型';
     }
   }
 
@@ -321,25 +316,18 @@
   function addContact() {
     const name = document.getElementById('newContactName').value.trim();
     const persona = document.getElementById('newContactPersona').value.trim();
+    if (!name) return alert('请输入角色名字');
 
-    if (!name) {
-      alert('请输入角色名字');
-      return;
-    }
-
-    const newContact = {
+    contacts.push({
       id: 'contact_' + Date.now(),
       name: name,
       persona: persona || '你是一个友好的对话助手。',
       history: []
-    };
-
-    contacts.push(newContact);
+    });
     saveContacts();
 
     document.getElementById('newContactName').value = '';
     document.getElementById('newContactPersona').value = '';
-    
     switchTab('contacts');
     openView('wechatView');
   }
@@ -407,13 +395,14 @@
     historyContainer.scrollTop = historyContainer.scrollHeight;
   }
 
+  // --- 发送消息 (智能拼装 URL) ---
   async function sendMessage() {
     const input = document.getElementById('msgInput');
     const text = input.value.trim();
     if (!text || !currentContactId) return;
 
     const apiKey = localStorage.getItem('apiKey') || '';
-    const apiUrl = localStorage.getItem('apiUrl');
+    let apiUrl = localStorage.getItem('apiUrl'); 
     const apiModel = localStorage.getItem('apiModel');
 
     if (!apiUrl || !apiModel) {
@@ -421,17 +410,19 @@
       return;
     }
 
-    const contact = contacts.find(c => c.id === currentContactId);
+    // 智能处理：哪怕用户只填了 https://api2.gemai.cc/v1 ，代码也会自动帮您补全 chat 路径
+    apiUrl = apiUrl.trim().replace(/\/+$/, '');
+    if (!apiUrl.endsWith('/chat/completions')) {
+      apiUrl += '/chat/completions';
+    }
 
+    const contact = contacts.find(c => c.id === currentContactId);
     contact.history.push({ sender: 'user', text: text });
     saveContacts();
     renderMessages();
     input.value = '';
 
-    const messagesPayload = [
-      { role: "system", content: contact.persona }
-    ];
-
+    const messagesPayload = [{ role: "system", content: contact.persona }];
     const recentHistory = contact.history.slice(-10);
     recentHistory.forEach(m => {
       messagesPayload.push({
@@ -454,17 +445,12 @@
       });
 
       const data = await response.json();
-
-      if (data.error) {
-        throw new Error(data.error.message || '接口调用异常');
-      }
+      if (data.error) throw new Error(data.error.message || '接口调用异常');
 
       const botReply = data.choices[0].message.content;
-
       contact.history.push({ sender: 'bot', text: botReply });
       saveContacts();
       renderMessages();
-
     } catch (error) {
       contact.history.push({ sender: 'bot', text: `❌ 出错了: ${error.message}` });
       saveContacts();
