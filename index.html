@@ -11,9 +11,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
  <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background-color: #000; } /* 背景设为黑，防止桌面底部露白 */
+  /* 恢复原本的背景色 #f7f7f7，去掉刚才误加的黑色 */
+  html, body { width: 100%; height: 100%; overflow: hidden; background-color: #f7f7f7; }
   
-  #app { width: 100vw; height: 100vh; position: relative; overflow: hidden; background-color: #f7f7f7; }
+  #app { width: 100vw; height: 100vh; position: relative; overflow: hidden; }
   
   .view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #fff; transform: translateX(100%); transition: transform 0.25s ease-in-out; display: flex; flex-direction: column; z-index: 1; }
   .view.active { transform: translateX(0); z-index: 10; }
