@@ -1,9 +1,72 @@
-// === ui.js 完整代码 ===
-
-function openView(viewId) {
-  if (document.activeElement) {
-    document.activeElement.blur();
+// === 锁屏解锁与密码逻辑 ===
+function inputPasscode(num) {
+  if (currentPasscode.length < 4) {
+      currentPasscode += num;
+      updateDots();
   }
+  if (currentPasscode.length === 4) {
+      setTimeout(verifyPasscode, 50); // 稍微延迟一下，让第4个圆点填满
+  }
+}
+
+function deletePasscode() {
+  currentPasscode = currentPasscode.slice(0, -1);
+  updateDots();
+}
+
+function cancelPasscode() {
+  currentPasscode = '';
+  updateDots();
+}
+
+function updateDots() {
+  const dots = document.querySelectorAll('#lsDots .dot');
+  dots.forEach((dot, index) => {
+      if (index < currentPasscode.length) dot.classList.add('filled');
+      else dot.classList.remove('filled');
+  });
+}
+
+function verifyPasscode() {
+  let target = localStorage.getItem('lock_passcode') || '0000';
+  if (currentPasscode === target) {
+      // 密码正确：改图标，上滑解锁
+      document.getElementById('lockIcon').innerText = '🔓';
+      setTimeout(() => {
+          document.getElementById('lockScreen').classList.add('unlocked');
+      }, 200);
+  } else {
+      // 密码错误：震动动画，清空重新输入
+      const dotsContainer = document.getElementById('lsDots');
+      dotsContainer.classList.add('shake');
+      document.getElementById('lsPasscodeTitle').innerText = '密码错误，请重试';
+      setTimeout(() => {
+          dotsContainer.classList.remove('shake');
+          currentPasscode = '';
+          updateDots();
+          let savedPasscode = localStorage.getItem('lock_passcode');
+          document.getElementById('lsPasscodeTitle').innerText = savedPasscode ? '输入密码' : '输入密码 (初始:0000)';
+      }, 400);
+  }
+}
+
+function changePasscode() {
+  let oldP = document.getElementById('oldPasscode').value;
+  let newP = document.getElementById('newPasscode').value;
+  let current = localStorage.getItem('lock_passcode') || '0000';
+  if (oldP !== current) return alert('原密码错误！');
+  if (newP.length !== 4 || isNaN(newP)) return alert('新密码必须是4位纯数字！');
+  
+  localStorage.setItem('lock_passcode', newP);
+  alert('锁屏密码修改成功！');
+  document.getElementById('oldPasscode').value = '';
+  document.getElementById('newPasscode').value = '';
+  document.getElementById('lsPasscodeTitle').innerText = '输入密码';
+}
+
+// === 视图切换 ===
+function openView(viewId) {
+  if (document.activeElement) document.activeElement.blur();
   window.scrollTo(0, 0);
   document.body.scrollTop = 0;
 
@@ -14,15 +77,12 @@ function openView(viewId) {
      isWaitingForAi = false;
      updateSendButtonState();
   }
-  if (viewId === 'worldBookMainView') {
-    renderWorldBooks();
-  }
+  if (viewId === 'worldBookMainView') renderWorldBooks();
 }
 
 function switchTab(tabName) {
   const tabs = document.querySelectorAll('.tab-item');
   tabs.forEach(t => t.classList.remove('active'));
-  
   const actionBtn = document.getElementById('wechatActionBtn');
   
   if (tabName === 'chats') {
@@ -44,16 +104,16 @@ function switchTab(tabName) {
   }
 }
 
-// === 新增：切换 API Key 可见状态的小眼睛 ===
+// 切换 API Key 可见状态
 function toggleApiKeyVisibility() {
   const input = document.getElementById('apiKeyInput');
   const eye = document.getElementById('apiKeyEye');
   if (input.type === 'password') {
     input.type = 'text';
-    eye.innerText = '🙈'; // 闭眼图标
+    eye.innerText = '🙈'; 
   } else {
     input.type = 'password';
-    eye.innerText = '👁️'; // 睁眼图标
+    eye.innerText = '👁️'; 
   }
 }
 
