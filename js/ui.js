@@ -1,8 +1,6 @@
-// iOS 原生的两个 SVG 状态
 const svgLocked = `<svg width="22" height="30" viewBox="0 0 24 32" fill="white"><path d="M17 12V8C17 5.24 14.76 3 12 3S7 5.24 7 8v4H6C4.9 12 4 12.9 4 14v13C4 28.1 4.9 29 6 29h12c1.1 0 2-.9 2-2V14C20 12.9 19.1 12 18 12h-1ZM9 12V8C9 6.34 10.34 5 12 5S15 6.34 15 8v4H9Z"/></svg>`;
 const svgUnlocked = `<svg width="22" height="30" viewBox="0 0 24 32" fill="white"><path d="M12 3C9.24 3 7 5.24 7 8v4H6C4.9 12 4 12.9 4 14v13C4 28.1 4.9 29 6 29h12c1.1 0 2-.9 2-2V14C20 12.9 19.1 12 18 12H9V8C9 6.34 10.34 5 12 5S15 6.34 15 8h2C17 5.24 14.76 3 12 3Z"/></svg>`;
 
-// === 锁屏解锁与密码逻辑 ===
 function inputPasscode(num) {
   if (currentPasscode.length < 4) {
       currentPasscode += num;
@@ -35,16 +33,12 @@ function updateDots() {
 function verifyPasscode() {
   let target = localStorage.getItem('lock_passcode') || '0000';
   if (currentPasscode === target) {
-      // 密码正确：替换为打开的锁，并播放弹起动画
       const lockIcon = document.getElementById('lockIcon');
       lockIcon.innerHTML = svgUnlocked;
       lockIcon.firstElementChild.classList.add('unlocked-shake');
       
-      // 等待弹起动画完成（约200ms）后，页面开始上滑
       setTimeout(() => {
           document.getElementById('lockScreen').classList.add('unlocked');
-          
-          // 等页面完全上滑出屏幕后，重置锁屏以便下次还能用
           setTimeout(() => { 
               lockIcon.innerHTML = svgLocked; 
               currentPasscode = ''; 
@@ -80,7 +74,6 @@ function changePasscode() {
   document.getElementById('lsPasscodeTitle').innerText = '输入密码';
 }
 
-// === 视图切换 ===
 function openView(viewId) {
   if (document.activeElement) document.activeElement.blur();
   window.scrollTo(0, 0);
@@ -168,7 +161,7 @@ async function fetchModels() {
 
   const selectEl = document.getElementById('apiModelInput');
   selectEl.innerHTML = '<option value="">正在获取...</option>';
-  showStatus('⏳ 正在向接口请求...', '#ff9500');
+  showStatus('⏳ 正在向接口请求...', '#555'); // 黑白灰阶化
 
   let models = [];
   try {
@@ -200,7 +193,7 @@ async function fetchModels() {
     }
 
     if (models.length > 0) {
-      showStatus(`✅ 成功获取 ${models.length} 个模型！`, '#07c160');
+      showStatus(`✅ 成功获取 ${models.length} 个模型！`, '#000'); // 黑白灰阶化
       selectEl.innerHTML = '';
       models.forEach(m => {
         const opt = document.createElement('option');
@@ -211,11 +204,32 @@ async function fetchModels() {
       const savedModel = localStorage.getItem('apiModel');
       if (savedModel && models.includes(savedModel)) selectEl.value = savedModel;
     } else {
-      showStatus('❌ 接口连接成功，但没有返回任何可用模型。', 'red');
+      showStatus('❌ 接口连接成功，但没有返回任何可用模型。', '#000');
       selectEl.innerHTML = '<option value="">未获取到模型</option>';
     }
   } catch (error) {
-    showStatus(`❌ 获取失败: ${error.message}`, 'red');
+    showStatus(`❌ 获取失败: ${error.message}`, '#000');
     selectEl.innerHTML = '<option value="">获取失败</option>';
+  }
+}
+
+function updateSendButtonState() {
+  const btn = document.getElementById('sendMsgBtn');
+  const input = document.getElementById('msgInput');
+  if (isWaitingForAi) {
+    btn.innerText = '生成回复';
+    input.value = '';
+    input.placeholder = '点击右侧按钮生成AI回复...';
+    input.disabled = true;
+    btn.style.backgroundColor = '#333'; // 黑白灰阶化
+  } else {
+    btn.innerText = '发送';
+    input.placeholder = '发送消息...';
+    input.disabled = false;
+    btn.style.backgroundColor = '#000'; // 黑白灰阶化
+    
+    if (document.getElementById('chatRoom').classList.contains('active')) {
+        input.focus();
+    }
   }
 }
