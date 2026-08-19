@@ -19,21 +19,17 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 #desktop { background: linear-gradient(135deg, #2c3e50 0%, #000000 100%); padding: 40px 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; align-content: start; transform: translateX(0); z-index: 1; transition: background 0.3s; }
 .app-icon { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
 
-/* === 核心修改：桌面软件图标的毛玻璃风 === */
+/* 桌面图标保留毛玻璃效果 */
 .app-icon .icon { 
   width: 60px; height: 60px; border-radius: 14px; margin-bottom: 8px; 
   display: flex; justify-content: center; align-items: center; font-size: 28px; color: white; overflow: hidden;
-  /* 取消原来的纯色背景，换成半透明白 + 强力模糊 */
   background: rgba(255, 255, 255, 0.25) !important;
   backdrop-filter: blur(12px) saturate(120%);
   -webkit-backdrop-filter: blur(12px) saturate(120%);
-  /* 增加高光边框和一点点阴影让它立体 */
   border: 1px solid rgba(255, 255, 255, 0.3);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
 }
 .app-icon .label { color: #fff; font-size: 12px; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
-
-/* 原本定义颜色的 class 留作后备，不再用作桌面图标背景，但在设置预览中可能用到 */
 .bg-wechat { background: #07c160; } .bg-settings { background: #636e72; } .bg-worldbook { background: #e1b12c; } .bg-theme { background: #ff4757; } 
 
 .tab-content { flex: 1; overflow-y: auto; background: #f7f7f7; }
@@ -77,7 +73,7 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .icon-list-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; text-align: center; margin-top: 10px; }
 .icon-edit-item { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
 
-/* 美化页面的预览小图标也加上毛玻璃 */
+/* 预览图标也保留毛玻璃 */
 .icon-preview { 
   width: 50px; height: 50px; border-radius: 12px; display: flex; justify-content: center; align-items: center; 
   font-size: 24px; color: white; margin-bottom: 5px; overflow: hidden; 
@@ -91,7 +87,7 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .password-wrapper input { padding-right: 40px !important; }
 .toggle-eye { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer; font-size: 18px; user-select: none; color: #666; }
 
-/* === 锁屏样式结构 (仿 iOS 毛玻璃动画) === */
+/* === 锁屏样式结构 === */
 .lock-screen-overlay {
   position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
   z-index: 999; overflow: hidden;
@@ -120,18 +116,10 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 
 .lock-top { margin-top: 12vh; display: flex; flex-direction: column; align-items: center; color: white; text-shadow: 0 1px 4px rgba(0,0,0,0.3); }
 
-/* === 核心修改：锁屏顶部的毛玻璃小锁 === */
-#lockIcon { 
-  font-size: 18px; margin-bottom: 12px; transition: opacity 0.3s;
-  /* 毛玻璃圆角矩形 */
-  width: 40px; height: 40px; border-radius: 12px;
-  display: flex; justify-content: center; align-items: center;
-  background: rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(15px) saturate(150%);
-  -webkit-backdrop-filter: blur(15px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
+/* 彻底取消锁的毛玻璃框，变回纯粹图标 */
+#lockIcon { margin-bottom: 8px; display: flex; justify-content: center; align-items: center; }
+#lockIcon svg { transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.unlocked-shake { transform: scale(1.15) translateY(-3px); }
 
 .lock-time { font-size: 75px; font-weight: 200; line-height: 1; letter-spacing: 1px; }
 .lock-date { font-size: 18px; margin-top: 10px; font-weight: 400; letter-spacing: 1px; }
