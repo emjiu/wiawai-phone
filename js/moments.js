@@ -1,5 +1,6 @@
-// === 朋友圈逻辑管理 ===
+// === 朋友圈业务逻辑与 AI 后台调度 ===
 
+// 1. 加载数据
 function loadMoments() {
   const data = localStorage.getItem('wechat_moments');
   if (data) momentsData = JSON.parse(data);
@@ -16,7 +17,16 @@ function saveMoments() {
   localStorage.setItem('wechat_moments', JSON.stringify(momentsData));
 }
 
-// 监听朋友圈页面的滚动，实现透明导航栏变色
+function loadMomentsConfig() {
+  const conf = localStorage.getItem('ai_moments_config');
+  if (conf) {
+      aiMomentsConfig = JSON.parse(conf);
+  }
+  document.getElementById('aiPostIntervalInput').value = aiMomentsConfig.interval;
+  document.getElementById('aiReplyDelayInput').value = aiMomentsConfig.replyDelay;
+}
+
+// 2. 界面交互：滚动、换壁纸
 function handleMomentsScroll(el) {
   const topBar = document.getElementById('momentsTopBar');
   const title = document.getElementById('momentsTopTitle');
@@ -35,7 +45,6 @@ function handleMomentsScroll(el) {
   }
 }
 
-// 更换朋友圈背景封面
 function handleMomentsCover(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -63,12 +72,20 @@ function handleMomentsCover(event) {
   event.target.value = '';
 }
 
-// 打开发表朋友圈页面
+// 3. 发布朋友圈：涉及选人弹窗
+let currentSelectMode = ''; // 'mention' 或 'visibility'
+let selectedMentions = [];
+let selectedVisibility = [];
+
 function openPostMomentView() {
   document.getElementById('momentTextInput').value = '';
   document.getElementById('momentLocInput').value = '';
+  
+  selectedMentions = [];
+  selectedVisibility = [];
   document.getElementById('momentMentionInput').value = '';
   document.getElementById('momentVisInput').value = '';
+  
   tempMomentImgBase64 = '';
   document.getElementById('momentImgPreview').style.display = 'none';
   document.getElementById('momentImgPlus').style.display = 'block';
@@ -76,7 +93,6 @@ function openPostMomentView() {
   openView('postMomentView');
 }
 
-// 发表朋友圈的配图上传
 function handleMomentImg(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -104,23 +120,70 @@ function handleMomentImg(event) {
   event.target.value = '';
 }
 
-// 确认发表
+// 选人逻辑
+function openMomentContactSelect(mode) {
+  currentSelectMode = mode;
+  document.getElementById('momentContactSelectTitle').innerText = mode === 'mention' ? '提醒谁看' : '不给谁看';
+  
+  const container = document.getElementById('momentContactSelectList');
+  container.innerHTML = '';
+  
+  contacts.forEach(c => {
+    const item = document.createElement('div');
+    item.className = 'list-item';
+    
+    // 判断是否已被选中
+    const isSelected = mode === 'mention' ? selectedMentions.includes(c.name) : selectedVisibility.includes(c.name);
+    const bgCol = isSelected ? '#e8f4ff' : '#fff';
+    item.style.background = bgCol;
+    
+    item.onclick = () => {
+        if (mode === 'mention') {
+            if (selectedMentions.includes(c.name)) selectedMentions = selectedMentions.filter(n => n !== c.name);
+            else selectedMentions.push(c.name);
+            document.getElementById('momentMentionInput').value = selectedMentions.join(', ');
+        } else {
+            if (selectedVisibility.includes(c.name)) selectedVisibility = selectedVisibility.filter(n => n !== c.name);
+            else selectedVisibility.push(c.name);
+            document.getElementById('momentVisInput').value = selectedVisibility.join(', ');
+        }
+        openView('postMomentView'); // 选完返回
+    };
+    
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    if (c.avatar) avatar.innerHTML = `<img src="${c.avatar}" style="width:100%;height:100%;object-fit:cover;">`;
+    else avatar.innerText = c.name.charAt(0);
+    
+    const info = document.createElement('div');
+    info.className = 'info';
+    info.innerHTML = `<div class="name">${c.name}</div>`;
+    
+    item.appendChild(avatar);
+    item.appendChild(info);
+    container.appendChild(item);
+  });
+  
+  openView('momentContactSelectView');
+}
+
 function publishMoment() {
   const text = document.getElementById('momentTextInput').value.trim();
   if (!text && !tempMomentImgBase64) return alert('不能发表空的动态哦');
 
   const location = document.getElementById('momentLocInput').value.trim();
-  const mention = document.getElementById('momentMentionInput').value.trim();
-  const visibility = document.getElementById('momentVisInput').value.trim();
 
   momentsData.unshift({
       id: Date.now(),
+      senderId: 'me', // 我发的
       text: text,
       img: tempMomentImgBase64,
       location: location,
-      mention: mention,
-      visibility: visibility,
-      time: new Date().getTime()
+      mentions: selectedMentions,
+      blocks: selectedVisibility,
+      time: new Date().getTime(),
+      likes: [],
+      comments: []
   });
   
   saveMoments();
@@ -128,7 +191,7 @@ function publishMoment() {
   openView('momentsView');
 }
 
-// 渲染朋友圈列表
+// 4. 渲染朋友圈瀑布流
 function renderMomentsFeed() {
   const feed = document.getElementById('momentsFeed');
   feed.innerHTML = '';
@@ -139,25 +202,286 @@ function renderMomentsFeed() {
   }
   
   momentsData.forEach(m => {
-    const avatarSrc = myProfile.avatar ? `<img src="${myProfile.avatar}" style="width:100%;height:100%;object-fit:cover;">` : (myProfile.name ? myProfile.name.charAt(0) : '我');
+    let name = '未知', avatarSrc = '我';
+    
+    if (m.senderId === 'me') {
+        name = myProfile.name || '我';
+        avatarSrc = myProfile.avatar ? `<img src="${myProfile.avatar}" style="width:100%;height:100%;object-fit:cover;">` : name.charAt(0);
+    } else {
+        const c = contacts.find(x => x.id === m.senderId);
+        if (c) {
+            name = c.name;
+            avatarSrc = c.avatar ? `<img src="${c.avatar}" style="width:100%;height:100%;object-fit:cover;">` : name.charAt(0);
+        }
+    }
     
     let tagsHtml = '';
-    if(m.location) tagsHtml += `<span class="moment-tag">📍 ${m.location}</span>`;
-    if(m.mention) tagsHtml += `<span class="moment-tag">@ ${m.mention}</span>`;
-    if(m.visibility) tagsHtml += `<span class="moment-tag" style="color:#999;">👁️ ${m.visibility}</span>`;
+    if (m.location) tagsHtml += `<span class="moment-tag">📍 ${m.location}</span>`;
+    if (m.mentions && m.mentions.length > 0) tagsHtml += `<span class="moment-tag">@ ${m.mentions.join(',')}</span>`;
+    if (m.blocks && m.blocks.length > 0) tagsHtml += `<span class="moment-tag" style="color:#ff3b30;">屏蔽 ${m.blocks.join(',')}</span>`;
+
+    // 渲染点赞
+    let likesHtml = '';
+    if (m.likes && m.likes.length > 0) {
+        likesHtml = `<div class="moment-likes"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg> ${m.likes.join(', ')}</div>`;
+    }
+    
+    // 渲染评论
+    let commentsHtml = '';
+    if (m.comments && m.comments.length > 0) {
+        commentsHtml = m.comments.map(com => `<div class="moment-comment-line"><span class="moment-comment-name">${com.name}:</span> ${com.text}</div>`).join('');
+    }
+    
+    let interactAreaHtml = '';
+    if (likesHtml || commentsHtml) {
+        interactAreaHtml = `<div class="moment-comments-area">${likesHtml}${commentsHtml}</div>`;
+    }
 
     const html = `
-      <div class="moment-item">
+      <div class="moment-item" id="moment_${m.id}">
          <div class="moment-avatar">${avatarSrc}</div>
          <div class="moment-body">
-            <div class="moment-name">${myProfile.name || '我'}</div>
+            <div class="moment-name">${name}</div>
             ${m.text ? `<div class="moment-text">${m.text}</div>` : ''}
             ${m.img ? `<img class="moment-img" src="${m.img}">` : ''}
             ${tagsHtml ? `<div class="moment-tags-container">${tagsHtml}</div>` : ''}
-            <div class="moment-time">刚刚</div>
+            
+            <div class="moment-time-action">
+              <span class="moment-time">${getTimeAgo(m.time)} 
+                 ${m.senderId === 'me' ? `<span class="moment-delete" onclick="deleteMoment(${m.id})">删除</span>` : ''}
+              </span>
+              <div class="moment-interact-btn" onclick="toggleMomentMenu(${m.id})">
+                 <svg width="16" height="16" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2"></circle><circle cx="18" cy="12" r="2"></circle></svg>
+              </div>
+              <div class="moment-menu" id="menu_${m.id}">
+                 <div class="moment-menu-item" onclick="likeMoment(${m.id})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>点赞</div>
+                 <div class="moment-menu-divider"></div>
+                 <div class="moment-menu-item" onclick="openCommentInput(${m.id})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>评论</div>
+              </div>
+            </div>
+            
+            ${interactAreaHtml}
          </div>
       </div>
     `;
     feed.innerHTML += html;
   });
+}
+
+function getTimeAgo(time) {
+    const diff = Math.floor((new Date().getTime() - time) / 60000); // 过去多少分钟
+    if (diff < 1) return '刚刚';
+    if (diff < 60) return diff + '分钟前';
+    if (diff < 1440) return Math.floor(diff / 60) + '小时前';
+    return Math.floor(diff / 1440) + '天前';
+}
+
+function deleteMoment(id) {
+    if(confirm('确定要删除这条朋友圈吗？')) {
+        momentsData = momentsData.filter(m => m.id !== id);
+        saveMoments();
+        renderMomentsFeed();
+    }
+}
+
+// 点赞/评论菜单交互
+function toggleMomentMenu(id) {
+    const menus = document.querySelectorAll('.moment-menu');
+    menus.forEach(m => {
+        if (m.id !== `menu_${id}`) m.classList.remove('show');
+    });
+    document.getElementById(`menu_${id}`).classList.toggle('show');
+}
+
+function likeMoment(id) {
+    const m = momentsData.find(x => x.id === id);
+    if (!m.likes) m.likes = [];
+    const myName = myProfile.name || '我';
+    if (m.likes.includes(myName)) {
+        m.likes = m.likes.filter(n => n !== myName); // 取消点赞
+    } else {
+        m.likes.push(myName);
+    }
+    saveMoments();
+    renderMomentsFeed();
+}
+
+let activeCommentMomentId = null;
+function openCommentInput(id) {
+    toggleMomentMenu(id); // 收起菜单
+    activeCommentMomentId = id;
+    const bar = document.getElementById('momentCommentBar');
+    bar.style.display = 'flex';
+    document.getElementById('momentCommentInput').value = '';
+    document.getElementById('momentCommentInput').focus();
+}
+
+function submitMomentComment() {
+    const text = document.getElementById('momentCommentInput').value.trim();
+    if (!text || !activeCommentMomentId) return;
+    
+    const m = momentsData.find(x => x.id === activeCommentMomentId);
+    if (!m.comments) m.comments = [];
+    
+    m.comments.push({
+        name: myProfile.name || '我',
+        text: text
+    });
+    
+    saveMoments();
+    document.getElementById('momentCommentBar').style.display = 'none';
+    renderMomentsFeed();
+}
+
+// 隐藏评论框的全局点击处理
+document.addEventListener('click', function(e) {
+    // 隐藏互动菜单
+    if (!e.target.closest('.moment-interact-btn') && !e.target.closest('.moment-menu')) {
+        document.querySelectorAll('.moment-menu').forEach(m => m.classList.remove('show'));
+    }
+});
+
+
+// === 5. 核心：朋友圈控制台与 AI 自动行为 ===
+function openMomentsConsoleView() {
+    const list = document.getElementById('aiMomentsBotList');
+    list.innerHTML = '';
+    
+    if (contacts.length === 0) {
+        list.innerHTML = '<div style="color:#999; font-size:13px;">请先在通讯录中添加 AI 角色</div>';
+    } else {
+        contacts.forEach(c => {
+            const isChecked = aiMomentsConfig.allowedBots.includes(c.id) ? 'checked' : '';
+            list.innerHTML += `
+              <label style="display:flex; align-items:center; gap:8px; font-weight:normal;">
+                <input type="checkbox" value="${c.id}" class="ai-bot-cb" ${isChecked}>
+                ${c.name}
+              </label>
+            `;
+        });
+    }
+    
+    openView('momentsConsoleView');
+}
+
+function saveMomentsConsole() {
+    aiMomentsConfig.interval = parseInt(document.getElementById('aiPostIntervalInput').value) || 60;
+    aiMomentsConfig.replyDelay = parseInt(document.getElementById('aiReplyDelayInput').value) || 5;
+    
+    const cbs = document.querySelectorAll('.ai-bot-cb:checked');
+    aiMomentsConfig.allowedBots = Array.from(cbs).map(cb => cb.value);
+    
+    localStorage.setItem('ai_moments_config', JSON.stringify(aiMomentsConfig));
+    alert('朋友圈自动机制配置成功！');
+    openView('tabMe'); // 修正返回
+}
+
+// 定时任务：每隔一段时间检查是否需要 AI 操作
+async function aiMomentsCronJob() {
+    if (aiMomentsConfig.allowedBots.length === 0) return; // 没开启任何机器人
+    
+    const apiKey = localStorage.getItem('apiKey');
+    let apiUrl = localStorage.getItem('apiUrl'); 
+    const apiModel = localStorage.getItem('apiModel');
+    if (!apiKey || !apiUrl || !apiModel) return; 
+    
+    apiUrl = apiUrl.trim().replace(/\/+$/, '');
+    if (!apiUrl.endsWith('/chat/completions')) apiUrl += '/chat/completions';
+    
+    const now = Date.now();
+    
+    // --- 任务 1：自动点赞评论 (针对“我”发的朋友圈) ---
+    // 找出所有我发的、时间大于 delay 分钟，且还没有被 AI 处理过的动态
+    for (let m of momentsData) {
+        if (m.senderId === 'me' && !m.aiHandled) {
+            const minDiff = (now - m.time) / 60000;
+            if (minDiff >= aiMomentsConfig.replyDelay) {
+                m.aiHandled = true; // 标记已处理，不再重复
+                saveMoments();
+                
+                // 随机选一个 AI 来互动
+                const botId = aiMomentsConfig.allowedBots[Math.floor(Math.random() * aiMomentsConfig.allowedBots.length)];
+                const bot = contacts.find(c => c.id === botId);
+                
+                if (bot) {
+                    const sysPrompt = `${bot.persona} 你的朋友刚刚发了一条朋友圈：${m.text}。请简短地评价一两句话。`;
+                    try {
+                        const res = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+                            body: JSON.stringify({ model: apiModel, messages: [{role:"system", content:sysPrompt}], temperature: 0.8 })
+                        });
+                        const data = await res.json();
+                        let reply = data.choices[0].message.content.replace(/\"/g, '').replace(/\[Enter\]/gi, '');
+                        
+                        // 随机决定是否点赞
+                        if (!m.likes) m.likes = [];
+                        if (Math.random() > 0.3) m.likes.push(bot.name);
+                        
+                        // 增加评论
+                        if (!m.comments) m.comments = [];
+                        m.comments.push({ name: bot.name, text: reply });
+                        
+                        saveMoments();
+                        if (document.getElementById('momentsView').classList.contains('active')) renderMomentsFeed();
+                    } catch(e) {}
+                }
+            }
+        }
+    }
+    
+    // --- 任务 2：AI 自动发圈 ---
+    const lastPostTime = parseInt(localStorage.getItem('ai_last_post_time') || '0');
+    if (now - lastPostTime > aiMomentsConfig.interval * 60000) {
+        triggerAiGenerateMoment(apiUrl, apiKey, apiModel);
+    }
+}
+
+// 强制按钮触发
+function forceTriggerAiMoment() {
+    const apiKey = localStorage.getItem('apiKey');
+    let apiUrl = localStorage.getItem('apiUrl'); 
+    const apiModel = localStorage.getItem('apiModel');
+    if (!apiKey || !apiUrl || !apiModel) return alert('请先配置 API');
+    apiUrl = apiUrl.trim().replace(/\/+$/, '');
+    if (!apiUrl.endsWith('/chat/completions')) apiUrl += '/chat/completions';
+    
+    triggerAiGenerateMoment(apiUrl, apiKey, apiModel);
+    alert('请求已发送，大约 5-10 秒后刷新朋友圈查看。');
+}
+
+async function triggerAiGenerateMoment(apiUrl, apiKey, apiModel) {
+    if (aiMomentsConfig.allowedBots.length === 0) return;
+    
+    const botId = aiMomentsConfig.allowedBots[Math.floor(Math.random() * aiMomentsConfig.allowedBots.length)];
+    const bot = contacts.find(c => c.id === botId);
+    if (!bot) return;
+    
+    const sysPrompt = `${bot.persona} 请符合你的人设，发一条简短的朋友圈动态，分享生活、吐槽或心情，只需要文字，不需要加任何前后缀。`;
+    
+    try {
+        const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+            body: JSON.stringify({ model: apiModel, messages: [{role:"system", content:sysPrompt}], temperature: 0.9 })
+        });
+        const data = await res.json();
+        let text = data.choices[0].message.content.replace(/\"/g, '').replace(/\[Enter\]/gi, '\n');
+        
+        momentsData.unshift({
+            id: Date.now(),
+            senderId: bot.id,
+            text: text,
+            img: '',
+            location: '',
+            mentions: [],
+            blocks: [],
+            time: new Date().getTime(),
+            likes: [],
+            comments: []
+        });
+        saveMoments();
+        localStorage.setItem('ai_last_post_time', Date.now().toString());
+        if (document.getElementById('momentsView').classList.contains('active')) renderMomentsFeed();
+    } catch(e) {}
 }
