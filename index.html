@@ -75,7 +75,7 @@
     </div>
     <div class="app-icon" onclick="openView('settingsView')">
       <div class="icon bg-settings" id="desk-icon-settings">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </div>
       <div class="label">设置</div>
     </div>
@@ -89,12 +89,39 @@
       <div style="opacity: 0;">空</div>
     </div>
     <div class="form-container" style="overflow-y: auto;">
-      <div class="form-group"><label>锁屏壁纸</label><div style="display: flex; gap: 15px; align-items: flex-end;"><div class="avatar-uploader" style="width: 100px; height: 160px; border-radius: 12px;" onclick="document.getElementById('lockWpInput').click()"><img id="lockWpPreview" src="" style="display: none;"><span id="lockWpPlaceholder">点击选图</span></div><button class="delete-btn" style="padding: 8px 12px; font-size: 14px; margin-bottom: 5px;" onclick="resetLockWallpaper()">恢复默认</button></div><input type="file" id="lockWpInput" accept="image/*" style="display:none;" onchange="uploadLockWallpaper(event)"></div><hr style="border:0; border-top:1px dashed #ccc;">
-      <div class="form-group"><label>桌面壁纸</label><div style="display: flex; gap: 15px; align-items: flex-end;"><div class="avatar-uploader" style="width: 100px; height: 160px; border-radius: 12px;" onclick="document.getElementById('wallpaperInput').click()"><img id="wallpaperPreview" src="" style="display: none;"><span id="wallpaperPlaceholder">点击选图</span></div><button class="delete-btn" style="padding: 8px 12px; font-size: 14px; margin-bottom: 5px;" onclick="resetThemeWallpaper()">恢复默认</button></div><input type="file" id="wallpaperInput" accept="image/*" style="display:none;" onchange="uploadThemeWallpaper(event)"></div><hr style="border:0; border-top:1px dashed #ccc;">
-      <div class="form-group"><label>全局字体</label><input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" onchange="uploadThemeFont(event)" style="font-size: 14px;"><div style="font-size:12px; color:#000; margin-top:4px; line-height: 1.4;">已启用高性能数据库，支持任意大小字体。</div><button class="delete-btn" style="padding: 8px 12px; font-size: 14px;" onclick="resetThemeFont()">恢复默认字体</button></div><hr style="border:0; border-top:1px dashed #ccc;">
+      
+      <!-- 核心修改：锁屏壁纸改为横屏长方形布局，恢复按钮在正下方 -->
+      <div class="form-group">
+        <label>🔒 锁屏壁纸</label>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div class="avatar-uploader" style="width: 100%; height: 160px; border-radius: 12px;" onclick="document.getElementById('lockWpInput').click()">
+            <img id="lockWpPreview" src="" style="display: none;">
+            <span id="lockWpPlaceholder">点击选图</span>
+          </div>
+          <button class="delete-btn" style="margin: 0; padding: 10px; font-size: 15px;" onclick="resetLockWallpaper()">恢复默认锁屏</button>
+        </div>
+        <input type="file" id="lockWpInput" accept="image/*" style="display:none;" onchange="uploadLockWallpaper(event)">
+      </div>
+      <hr style="border:0; border-top:1px dashed #ccc;">
+
+      <!-- 核心修改：桌面壁纸改为横屏长方形布局，恢复按钮在正下方 -->
+      <div class="form-group">
+        <label>🎨 桌面壁纸</label>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div class="avatar-uploader" style="width: 100%; height: 160px; border-radius: 12px;" onclick="document.getElementById('wallpaperInput').click()">
+            <img id="wallpaperPreview" src="" style="display: none;">
+            <span id="wallpaperPlaceholder">点击选图</span>
+          </div>
+          <button class="delete-btn" style="margin: 0; padding: 10px; font-size: 15px;" onclick="resetThemeWallpaper()">恢复默认桌面</button>
+        </div>
+        <input type="file" id="wallpaperInput" accept="image/*" style="display:none;" onchange="uploadThemeWallpaper(event)">
+      </div>
+      <hr style="border:0; border-top:1px dashed #ccc;">
+      
+      <div class="form-group"><label>🔤 全局字体</label><input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" onchange="uploadThemeFont(event)" style="font-size: 14px;"><div style="font-size:12px; color:#000; margin-top:4px; line-height: 1.4;">已启用高性能数据库，支持任意大小字体。</div><button class="delete-btn" style="padding: 8px 12px; font-size: 14px;" onclick="resetThemeFont()">恢复默认字体</button></div><hr style="border:0; border-top:1px dashed #ccc;">
       
       <div class="form-group">
-        <label>自定义应用图标</label>
+        <label>📱 自定义应用图标</label>
         <div style="font-size:12px; color:#888; margin-bottom: 8px;">点击下方图标即可替换图片：</div>
         <div class="icon-list-grid">
           <div class="icon-edit-item" onclick="document.getElementById('iconInputWechat').click()">
@@ -133,7 +160,6 @@
         <label>API Key (密钥)</label>
         <div class="password-wrapper">
           <input type="password" id="apiKeyInput" placeholder="填入 API Key">
-          <!-- 默认状态为闭眼，采用 SVG -->
           <span class="toggle-eye" id="apiKeyEye" onclick="toggleApiKeyVisibility()">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
           </span>
