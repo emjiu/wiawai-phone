@@ -5,7 +5,7 @@ function inputPasscode(num) {
       updateDots();
   }
   if (currentPasscode.length === 4) {
-      setTimeout(verifyPasscode, 50); // 稍微延迟一下，让第4个圆点填满
+      setTimeout(verifyPasscode, 50); 
   }
 }
 
@@ -14,9 +14,11 @@ function deletePasscode() {
   updateDots();
 }
 
+// 点击取消按钮：清空密码，并退出毛玻璃密码界面，回到单纯看时间的界面
 function cancelPasscode() {
   currentPasscode = '';
   updateDots();
+  document.getElementById('lockScreen').classList.remove('show-passcode');
 }
 
 function updateDots() {
@@ -30,13 +32,11 @@ function updateDots() {
 function verifyPasscode() {
   let target = localStorage.getItem('lock_passcode') || '0000';
   if (currentPasscode === target) {
-      // 密码正确：改图标，上滑解锁
       document.getElementById('lockIcon').innerText = '🔓';
       setTimeout(() => {
           document.getElementById('lockScreen').classList.add('unlocked');
       }, 200);
   } else {
-      // 密码错误：震动动画，清空重新输入
       const dotsContainer = document.getElementById('lsDots');
       dotsContainer.classList.add('shake');
       document.getElementById('lsPasscodeTitle').innerText = '密码错误，请重试';
@@ -104,7 +104,6 @@ function switchTab(tabName) {
   }
 }
 
-// 切换 API Key 可见状态
 function toggleApiKeyVisibility() {
   const input = document.getElementById('apiKeyInput');
   const eye = document.getElementById('apiKeyEye');
