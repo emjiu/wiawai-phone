@@ -352,8 +352,13 @@ async function sendMessage() {
     messagesPayload.push({ role: msgRole, content: msgContent });
   });
 
-  isWaitingForAi = true;
-  updateSendButtonState();
+  const sendBtn = document.getElementById('sendMsgBtn');
+  const inputArea = document.getElementById('msgInput');
+  
+  sendBtn.disabled = true;
+  inputArea.disabled = true; 
+  sendBtn.innerText = '生成中...';
+  sendBtn.style.backgroundColor = '#999';
   
   const chatTitleEl = document.getElementById('chatRoomTitle');
   chatTitleEl.innerText = '对方正在输入中…';
@@ -368,26 +373,43 @@ async function sendMessage() {
     const data = await response.json();
     if (data.error) throw new Error(data.error.message || '接口调用异常');
 
-    let botReply = data.choices[0].message.content;
+    const botReply = data.choices[0].message.content;
+    let cleanReply = botReply.replace(/\[Enter\]/gi, '\n');
     
-    // 核心修改：严格过滤各种奇奇怪怪的废话空行和模型特有的换行符标识
-    // 将 "[Enter]" 或者类似无意义的空行从生成的数组中直接踢掉
-    const splitMessages = botReply.split(/\n+/)
+    const splitMessages = cleanReply.split(/\n+/)
         .map(msg => msg.trim())
-        .filter(msg => msg.length > 0 && msg.toLowerCase() !== '[enter]' && msg !== '\\n' && msg !== '...');
+        .filter(msg => msg.length > 0 && msg.toLowerCase() !== '[enter]');
     
-    splitMessages.forEach(msg => {
+    // === 核心修改：异步延迟发送消息，模仿真人连续发微信 ===
+    for (let i = 0; i < splitMessages.length; i++) {
+        const msg = splitMessages[i];
+        
+        // 将消息推入历史记录
         contact.history.push({ sender: 'bot', text: msg });
-    });
+        saveContacts();
+        
+        // 如果当前还在这个聊天界面，则实时渲染出来（页面会自动滚动到底部）
+        if (currentContactId === contact.id) {
+            renderMessages();
+        }
+        
+        // 如果不是最后一条消息，让程序“等待（停顿）” 1.2 秒，再发下一条
+        if (i < splitMessages.length - 1) {
+            await new Promise(resolve => setTimeout(resolve, 1200));
+        }
+    }
     
   } catch (error) {
     contact.history.push({ sender: 'bot', text: `❌ 出错了: ${error.message}` });
+    saveContacts();
+    renderMessages();
   } finally {
     chatTitleEl.innerText = contact.name;
     isWaitingForAi = false;
+    sendBtn.disabled = false;
+    inputArea.disabled = false; 
+    
     updateSendButtonState();
-    saveContacts();
-    renderMessages();
   }
 }
 
