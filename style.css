@@ -16,7 +16,8 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .nav-bar .title { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 600; font-size: 17px; color: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 60%; text-align: center; z-index: 1; }
 .typing-status { font-size: 11px; color: #666; font-weight: normal; margin-top: 2px; display: none; }
 
-#desktop { background: linear-gradient(135deg, #2c3e50 0%, #000000 100%); padding: 40px 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; align-content: start; transform: translateX(0); z-index: 1; transition: background 0.3s; }
+/* 桌面背景改为极简高级黑灰 */
+#desktop { background: linear-gradient(135deg, #222222 0%, #000000 100%); padding: 40px 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; align-content: start; transform: translateX(0); z-index: 1; transition: background 0.3s; }
 .app-icon { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
 
 /* 桌面图标保留毛玻璃效果 */
@@ -31,7 +32,7 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 }
 .app-icon .label { color: #fff; font-size: 12px; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
 
-/* 图标基础底色 (改为黑灰渐进色，用于设置页预览) */
+/* 图标基础底色 (黑白灰渐进，用于设置页预览) */
 .bg-wechat { background: #000; } 
 .bg-settings { background: #222; } 
 .bg-worldbook { background: #444; } 
@@ -86,7 +87,7 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .icon-list-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; text-align: center; margin-top: 10px; }
 .icon-edit-item { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
 
-/* 设置页面的预览图标去除毛玻璃，采用实体深色背景 */
+/* 设置页面的预览图标采用深色实体背景 */
 .icon-preview { 
   width: 50px; height: 50px; border-radius: 12px; display: flex; justify-content: center; align-items: center; 
   color: white; margin-bottom: 5px; overflow: hidden; 
@@ -97,40 +98,56 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .password-wrapper input { padding-right: 40px !important; }
 .toggle-eye { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer; font-size: 18px; user-select: none; color: #666; }
 
+
 /* === 锁屏样式结构 === */
 .lock-screen-overlay {
   position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
   z-index: 999; overflow: hidden;
   transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+  background-color: #000; /* 防止苹果底部留白 */
 }
 .lock-screen-overlay.unlocked { transform: translateY(-100%); }
 
-/* === 核心修复：锁屏背景拉大 20%，隐藏毛玻璃模糊的漏边 === */
+/* === 核心修复：利用双层结构和 backdrop-filter 杜绝边缘白边 === */
+/* 1. 底层：单纯的壁纸图片 */
 .lock-bg {
-  position: absolute; 
-  top: -10%; left: -10%; width: 120%; height: 120%;
-  background: linear-gradient(135deg, #2c3e50 0%, #000000 100%);
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: linear-gradient(135deg, #222222 0%, #000000 100%);
   background-size: cover !important; background-position: center !important;
   z-index: 1; 
-  transition: filter 0.4s ease, transform 0.4s ease;
-  transform: translateZ(0); /* 开启硬件加速，防止闪烁 */
+  transition: transform 0.4s ease;
 }
 
-/* 密码键盘出现时的极致模糊效果 */
+/* 2. 覆盖层：负责变暗和毛玻璃模糊 (这个属性不会导致漏边) */
+.lock-bg::after {
+  content: '';
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  background: rgba(0, 0, 0, 0);
+  transition: backdrop-filter 0.4s ease, -webkit-backdrop-filter 0.4s ease, background 0.4s ease;
+  z-index: 2;
+}
+
+/* 触发密码时：背景轻微放大，覆盖层强力模糊并压暗 */
 .lock-screen-overlay.show-passcode .lock-bg {
-  filter: blur(35px) brightness(0.65); 
-  transform: scale(1.05) translateZ(0);
+  transform: scale(1.05); 
+}
+.lock-screen-overlay.show-passcode .lock-bg::after {
+  backdrop-filter: blur(35px);
+  -webkit-backdrop-filter: blur(35px);
+  background: rgba(0, 0, 0, 0.45); /* 压暗背景增强高级感 */
 }
 
+/* 锁屏界面元素 */
 .lock-content-main {
-  position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2;
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 3; /* 层级提升 */
   display: flex; flex-direction: column; justify-content: space-between;
   transition: opacity 0.3s ease, transform 0.4s ease;
 }
 .lock-screen-overlay.show-passcode .lock-content-main {
   opacity: 0; transform: translateY(-30px); pointer-events: none;
 }
-
 .lock-top { margin-top: 12vh; display: flex; flex-direction: column; align-items: center; color: white; text-shadow: 0 1px 4px rgba(0,0,0,0.3); }
 
 #lockIcon { margin-bottom: 8px; display: flex; justify-content: center; align-items: center; }
@@ -145,7 +162,7 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 @keyframes pulse { 0%, 100% { opacity: 0.5; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-5px); } }
 
 .lock-content-passcode {
-  position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 3;
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 4; /* 层级提升 */
   display: flex; flex-direction: column; justify-content: center;
   opacity: 0; transform: translateY(50px); pointer-events: none;
   transition: opacity 0.4s ease, transform 0.4s ease;
