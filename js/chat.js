@@ -33,12 +33,16 @@ function openSelectContactView() {
   contacts.forEach(c => {
     const item = document.createElement('div');
     item.className = 'list-item';
+    
     item.onclick = () => {
-        // === 核心修改：从右上角发起聊天时，将其激活并放入聊天列表 ===
+        // === 核心修改：点击选中后，将其加入聊天列表，然后退回到聊天主界面 ===
         const target = contacts.find(x => x.id === c.id);
         target.showInChat = true;
         saveContacts();
-        openChatRoom(c.id);
+        
+        // 渲染主列表并返回，不直接进去聊天
+        renderChats();
+        openView('wechatView');
     };
     
     const avatar = document.createElement('div');
@@ -146,20 +150,19 @@ function saveContact() {
       persona: persona,
       greeting: greeting,
       avatar: tempAvatarBase64,
-      showInChat: false, // === 核心修改：新添加的角色不会自动出现在聊天列表 ===
+      showInChat: false, 
       history: []
     };
     if (greeting) newContact.history.push({ sender: 'bot', text: greeting });
     contacts.push(newContact);
   }
   saveContacts();
-  switchTab('contacts'); // 保存后自动跳转到通讯录页面
+  switchTab('contacts'); 
   openView('wechatView');
 }
 
 function goToChatFromForm() {
   if (editingContactId) {
-      // === 核心修改：如果在详情页主动点击“发消息”，则将其加入聊天列表 ===
       const target = contacts.find(x => x.id === editingContactId);
       if (target) {
           target.showInChat = true;
@@ -202,11 +205,10 @@ function renderChats() {
   const container = document.getElementById('chatListContainer');
   container.innerHTML = '';
   
-  // === 核心修改：过滤出被允许显示在聊天列表中的会话 ===
   const activeChats = contacts.filter(c => c.showInChat === true);
   
   if (activeChats.length === 0) {
-      container.innerHTML = '<div style="text-align:center; padding:40px 20px; color:#999; font-size:14px;">暂无消息，请点击右上角发起聊天<br>或在通讯录中选择好友发送消息</div>';
+      container.innerHTML = '<div style="text-align:center; padding:40px 20px; color:#999; font-size:14px;">暂无消息，请点击右上角发起对话<br>或在通讯录中选择好友发送消息</div>';
       return;
   }
 
