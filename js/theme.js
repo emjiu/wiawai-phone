@@ -20,7 +20,8 @@ function applyLockWallpaper(base64) {
     lockBg.style.background = `url(${base64})`;
     if(preview) { preview.src = base64; preview.style.display = 'block'; placeholder.style.display = 'none'; }
   } else {
-    lockBg.style.background = 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)';
+    // === 核心修改：恢复默认锁屏壁纸时，颜色与桌面保持一致 ===
+    lockBg.style.background = 'linear-gradient(135deg, #2c3e50 0%, #000000 100%)';
     if(preview) { preview.src = ''; preview.style.display = 'none'; placeholder.style.display = 'block'; }
   }
 }
@@ -205,7 +206,6 @@ async function resetThemeFont() {
   document.getElementById('fontInput').value = '';
 }
 
-// === 核心修改：使用 SVG 替代 Emoji 作为默认图标 ===
 const defaultApps = [
   { 
     id: 'wechat', bg: 'bg-wechat', 
@@ -221,7 +221,7 @@ const defaultApps = [
   },
   { 
     id: 'settings', bg: 'bg-settings', 
-    svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>` 
+    svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>` 
   }
 ];
 
@@ -235,7 +235,6 @@ function applyThemeIcons(iconsObj) {
       if(deskIcon) { deskIcon.innerHTML = imgHtml; deskIcon.style.background = 'transparent'; }
       if(editIcon) { editIcon.innerHTML = imgHtml; editIcon.style.background = 'transparent'; }
     } else {
-      // 没设置自定义图片时，渲染白线 SVG
       if(deskIcon) { deskIcon.innerHTML = app.svg; deskIcon.style.background = ''; deskIcon.className = `icon ${app.bg}`; }
       if(editIcon) { editIcon.innerHTML = app.svg; editIcon.style.background = ''; editIcon.className = `icon-preview ${app.bg}`; }
     }
