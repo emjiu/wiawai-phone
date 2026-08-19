@@ -1,4 +1,3 @@
-// === 联系人和聊天管理 ===
 function loadContacts() {
   const data = localStorage.getItem('wechat_contacts');
   if (data) {
@@ -240,6 +239,7 @@ function openChatRoom(contactId) {
   openView('chatRoom');
 }
 
+// === 核心修改：渲染消息时读取你的个人名片 ===
 function renderMessages() {
   const historyContainer = document.getElementById('chatHistory');
   historyContainer.innerHTML = '';
@@ -251,11 +251,21 @@ function renderMessages() {
     
     const avatarDiv = document.createElement('div');
     avatarDiv.className = 'msg-avatar';
+    
     if (msg.sender === 'user') {
-      avatarDiv.innerText = '我';
+      // 渲染用户自己的头像和名字首字母
+      if (myProfile.avatar) {
+          avatarDiv.innerHTML = `<img src="${myProfile.avatar}" style="width:100%;height:100%;object-fit:cover;">`;
+      } else {
+          avatarDiv.innerText = myProfile.name ? myProfile.name.charAt(0) : '我';
+      }
     } else {
-      if (contact.avatar) avatarDiv.innerHTML = `<img src="${contact.avatar}" style="width:100%;height:100%;object-fit:cover;">`;
-      else avatarDiv.innerText = contact.name.charAt(0);
+      // 渲染 AI 对方的头像
+      if (contact.avatar) {
+          avatarDiv.innerHTML = `<img src="${contact.avatar}" style="width:100%;height:100%;object-fit:cover;">`;
+      } else {
+          avatarDiv.innerText = contact.name.charAt(0);
+      }
     }
 
     const bubbleDiv = document.createElement('div');
