@@ -99,10 +99,11 @@
         <div class="me-info"><div class="me-name" id="meNameDisplay">我</div><div class="me-wechat-id" id="meIdDisplay">微信号: 未设置</div><div class="me-signature" id="meSigDisplay">个性签名...</div></div>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
       </div>
-      
-      <!-- 核心修改：精简入口名字 -->
       <div class="me-profile-card" style="padding: 15px 20px; margin-top: 10px;" onclick="openMomentsConsoleView()">
-        <div style="flex:1; font-size:16px; color:#000; font-weight: 500;">朋友圈控制台</div>
+        <div style="display:flex; align-items:center; gap:12px; flex:1;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#576b95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+          <div style="font-size:16px; color:#000; font-weight: 500;">朋友圈控制台</div>
+        </div>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
       </div>
     </div>
@@ -130,7 +131,15 @@
   </div>
 
   <div id="selectContactView" class="view"><div class="nav-bar"><div class="back-btn" onclick="openView('wechatView')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div><div class="title">选择对话</div><div style="opacity: 0; width: 40px;"></div></div><div class="tab-content" id="selectContactListContainer"></div></div>
-  <div id="contactFormView" class="view"><div class="nav-bar"><div class="back-btn" onclick="openView('wechatView')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div><div class="title" id="contactFormTitle">添加新角色</div><div class="action-btn" onclick="saveContact()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div></div><div class="form-container"><div class="form-group" style="display: flex; flex-direction: column; align-items: center;"><div class="avatar-uploader" onclick="document.getElementById('avatarInput').click()"><img id="avatarPreview" src="" style="display: none;"><span id="avatarPlaceholder">相册选头像</span></div><input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)"></div><div class="form-group"><label>角色名字</label><input type="text" id="formContactName" placeholder="例如：猫娘、诸葛亮"></div><div class="form-group"><label>角色设定 / System Prompt</label><textarea id="formContactPersona" placeholder="设定角色的说话风格、性格、背景。"></textarea></div><div class="form-group"><label>自定义开场白 (选填)</label><textarea id="formContactGreeting" placeholder="例如：主人，您回来啦！"></textarea></div><button class="chat-btn" onclick="goToChatFromForm()" id="goChatBtn" style="display: none;">发消息</button><button class="delete-btn" onclick="deleteContact()" id="deleteContactBtn" style="display: none;">删除</button></div></div>
+  
+  <div id="contactFormView" class="view">
+    <div class="nav-bar">
+      <div class="back-btn" onclick="openView('wechatView')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div>
+      <div class="title" id="contactFormTitle">添加新角色</div>
+      <div class="action-btn" onclick="saveContact()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+    </div>
+    <div class="form-container"><div class="form-group" style="display: flex; flex-direction: column; align-items: center;"><div class="avatar-uploader" onclick="document.getElementById('avatarInput').click()"><img id="avatarPreview" src="" style="display: none;"><span id="avatarPlaceholder">相册选头像</span></div><input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)"></div><div class="form-group"><label>角色名字</label><input type="text" id="formContactName" placeholder="例如：猫娘、诸葛亮"></div><div class="form-group"><label>角色设定 / System Prompt</label><textarea id="formContactPersona" placeholder="设定角色的说话风格、性格、背景。"></textarea></div><div class="form-group"><label>自定义开场白 (选填)</label><textarea id="formContactGreeting" placeholder="例如：主人，您回来啦！"></textarea></div><button class="chat-btn" onclick="goToChatFromForm()" id="goChatBtn" style="display: none;">发消息</button><button class="delete-btn" onclick="deleteContact()" id="deleteContactBtn" style="display: none;">删除</button></div>
+  </div>
   
   <div id="momentsView" class="view">
     <div class="moments-top-bar" id="momentsTopBar">
@@ -175,20 +184,13 @@
   <div id="momentsConsoleView" class="view">
     <div class="nav-bar">
       <div class="back-btn" onclick="openView('wechatView')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div>
-      <div class="title">朋友圈控制台</div>
+      <div class="title">控制台</div>
       <div class="action-btn" onclick="saveMomentsConsole()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
     </div>
     <div class="form-container">
       <div style="font-size:12px; color:#888; margin-bottom: 10px; line-height: 1.5;">开启后，后台会定时自动发圈，以及秒回你的点赞评论。</div>
-      <div class="form-group">
-        <label>允许自动发圈的角色</label>
-        <div id="aiMomentsBotList" class="bot-scroll-list"></div>
-      </div>
-      <div class="form-group">
-        <label style="color:#ff3b30;">禁止评论我动态的角色</label>
-        <div id="aiMomentsBlockList" class="bot-scroll-list"></div>
-      </div>
-      <!-- 核心修改：只保留自动发圈时间 -->
+      <div class="form-group"><label>允许自动发圈的角色</label><div id="aiMomentsBotList" class="bot-scroll-list"></div></div>
+      <div class="form-group"><label style="color:#ff3b30;">禁止评论我动态的角色</label><div id="aiMomentsBlockList" class="bot-scroll-list"></div></div>
       <div class="form-group"><label>AI 自动发圈间隔 (分钟)</label><input type="number" id="aiPostIntervalInput" value="60"></div>
       
       <hr style="border:0; border-top:1px dashed #ccc; margin: 10px 0;">
@@ -209,8 +211,41 @@
 
   <div id="worldBookMainView" class="view"><div class="nav-bar"><div class="back-btn" onclick="openView('desktop')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div><div class="title">世界书设定</div><div class="action-btn" onclick="openWorldBookForm()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></div></div><div class="tab-content" id="wbListContainer"></div></div>
   <div id="worldBookFormView" class="view"><div class="nav-bar"><div class="back-btn" onclick="openView('worldBookMainView')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div><div class="title" id="wbFormTitle">添加词条</div><div style="opacity: 0; width: 40px;"></div></div><div class="form-container"><div class="form-group"><label>作用范围</label><select id="formWbBindContact"></select></div><div class="form-group"><label>触发方式</label><select id="formWbTriggerMode" onchange="toggleWbTriggerMode()"><option value="keyword">关键词触发</option><option value="always">一直激活</option></select></div><div class="form-group" id="wbKeywordGroup"><label>触发关键词</label><input type="text" id="formWbKeywords" placeholder="例: 魔法,魔杖"></div><div class="form-group"><label>插入内容</label><textarea id="formWbContent" placeholder="设定细节..."></textarea></div><div class="form-group"><label>注入位置</label><select id="formWbPosition"><option value="system_before">系统提示词 前</option><option value="system_after" selected>系统提示词 后</option><option value="user_before">消息 前</option><option value="user_after">消息 后</option></select></div><button class="submit-btn" onclick="saveWorldBook()">保存设定</button><button class="delete-btn" onclick="deleteWorldBook()" id="deleteWbBtn" style="display: none;">删除</button></div></div>
-  <div id="chatRoom" class="view"><div class="nav-bar"><div class="back-btn" onclick="openView('wechatView')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div><div class="title"><span id="chatRoomTitle">聊天</span><span id="typingStatus" class="typing-status">正在输入...</span></div><div style="width: 40px;"></div></div><div class="chat-history" id="chatHistory"></div><div class="chat-input-area"><textarea id="msgInput" rows="1" placeholder="输入内容..."></textarea><button class="send-btn" id="sendMsgBtn" onclick="sendMessage()">发送</button></div></div>
   
+  <!-- === 核心新增：聊天界面右上角的聊天设置按钮 === -->
+  <div id="chatRoom" class="view">
+    <div class="nav-bar">
+      <div class="back-btn" onclick="openView('wechatView')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div>
+      <div class="title"><span id="chatRoomTitle">聊天</span><span id="typingStatus" class="typing-status">正在输入...</span></div>
+      <div class="action-btn" onclick="openChatSettingsView()">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+      </div>
+    </div>
+    <div class="chat-history" id="chatHistory"></div>
+    <div class="chat-input-area"><textarea id="msgInput" rows="1" placeholder="输入内容..."></textarea><button class="send-btn" id="sendMsgBtn" onclick="sendMessage()">发送</button></div>
+  </div>
+  
+  <!-- === 核心新增：专属聊天设置页面 === -->
+  <div id="chatSettingsView" class="view">
+    <div class="nav-bar">
+      <div class="back-btn" onclick="openView('chatRoom')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div>
+      <div class="title">聊天设置</div>
+      <div class="action-btn" onclick="saveChatSettings()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+    </div>
+    <div class="form-container">
+      <div class="form-group">
+        <label>设置备注名 (仅在聊天中显示)</label>
+        <input type="text" id="chatRemarkInput" placeholder="输入你想给它的备注...">
+      </div>
+      <div class="form-group">
+        <label>AI 读取上下文记忆轮数</label>
+        <div style="font-size:12px; color:#888; margin-bottom: 5px;">1轮 = 你发一句 + AI回一句。默认20轮。设得越高，AI 记忆越长，但会更耗费 Token。</div>
+        <input type="number" id="chatMemoryTurnsInput" placeholder="输入纯数字，默认20">
+      </div>
+      <button class="submit-btn" onclick="saveChatSettings()">保存设置</button>
+    </div>
+  </div>
+
   <div id="settingsView" class="view">
     <div class="nav-bar"><div class="back-btn" onclick="openView('desktop')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div><div class="title">API 设置</div><div style="opacity: 0; width: 40px;"></div></div>
     <div class="form-container" style="overflow-y: auto;">
