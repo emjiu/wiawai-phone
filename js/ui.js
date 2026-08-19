@@ -3,6 +3,18 @@ const svgUnlocked = `<svg width="22" height="30" viewBox="0 0 24 32" fill="white
 const svgEyeClosed = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
 const svgEyeOpen = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
 
+function toggleAccordion(contentId, headerEl) {
+  const content = document.getElementById(contentId);
+  const chevron = headerEl.querySelector('.chevron');
+  if (content.classList.contains('open')) {
+    content.classList.remove('open');
+    chevron.classList.remove('open');
+  } else {
+    content.classList.add('open');
+    chevron.classList.add('open');
+  }
+}
+
 function inputPasscode(num) {
   if (currentPasscode.length < 4) {
       currentPasscode += num;
@@ -73,11 +85,11 @@ function changePasscode() {
   let oldP = document.getElementById('oldPasscode').value;
   let newP = document.getElementById('newPasscode').value;
   let current = localStorage.getItem('lock_passcode') || '0000';
-  if (oldP !== current) return alert('原密码验证失败！');
-  if (newP.length !== 4 || isNaN(newP)) return alert('新密码必须是4位纯数字！');
+  if (oldP !== current) return alert('原密码验证失败');
+  if (newP.length !== 4 || isNaN(newP)) return alert('新密码必须是4位纯数字');
   
   localStorage.setItem('lock_passcode', newP);
-  alert('锁屏密码修改成功！');
+  alert('锁屏密码修改成功');
   document.getElementById('oldPasscode').value = '';
   document.getElementById('newPasscode').value = '';
   updatePasscodeHint(); 
@@ -102,7 +114,6 @@ function openView(viewId) {
   }
 }
 
-// === 核心修改：支持 4 个底部 Tab 切换 ===
 function switchTab(tabName) {
   const tabs = document.querySelectorAll('.tab-item');
   tabs.forEach(t => t.classList.remove('active'));
@@ -133,13 +144,13 @@ function switchTab(tabName) {
     tabs[2].classList.add('active');
     document.getElementById('tabMoments').style.display = 'block';
     titleEl.innerText = '发现';
-    actionBtn.style.opacity = '0'; // 隐藏按钮
+    actionBtn.style.opacity = '0'; 
     actionBtn.onclick = null;
   } else if (tabName === 'me') {
     tabs[3].classList.add('active');
     document.getElementById('tabMe').style.display = 'block';
     titleEl.innerText = '我';
-    actionBtn.style.opacity = '0'; // 隐藏按钮
+    actionBtn.style.opacity = '0'; 
     actionBtn.onclick = null;
   }
 }
@@ -172,7 +183,7 @@ function saveSettings() {
   localStorage.setItem('apiKey', document.getElementById('apiKeyInput').value.trim());
   localStorage.setItem('apiUrl', document.getElementById('apiUrlInput').value.trim());
   localStorage.setItem('apiModel', document.getElementById('apiModelInput').value.trim());
-  alert('配置已保存！');
+  alert('配置已保存');
   openView('desktop');
 }
 
@@ -186,14 +197,14 @@ function showStatus(text, color = '#666') {
 async function fetchModels() {
   let baseUrl = document.getElementById('apiUrlInput').value.trim();
   const apiKey = document.getElementById('apiKeyInput').value.trim();
-  if (!baseUrl) return alert('请先填写【API 基础地址】！');
+  if (!baseUrl) return alert('请先填写 API 基础地址');
 
   baseUrl = baseUrl.replace(/\/+$/, '');
   if (baseUrl.endsWith('/chat/completions')) baseUrl = baseUrl.replace('/chat/completions', '');
 
   const selectEl = document.getElementById('apiModelInput');
   selectEl.innerHTML = '<option value="">正在获取...</option>';
-  showStatus('⏳ 正在向接口请求...', '#555'); 
+  showStatus('正在向接口请求...', '#555'); 
 
   let models = [];
   try {
@@ -225,7 +236,7 @@ async function fetchModels() {
     }
 
     if (models.length > 0) {
-      showStatus(`✅ 成功获取 ${models.length} 个模型！`, '#000'); 
+      showStatus(`成功获取 ${models.length} 个模型`, '#000'); 
       selectEl.innerHTML = '';
       models.forEach(m => {
         const opt = document.createElement('option');
@@ -236,11 +247,11 @@ async function fetchModels() {
       const savedModel = localStorage.getItem('apiModel');
       if (savedModel && models.includes(savedModel)) selectEl.value = savedModel;
     } else {
-      showStatus('❌ 接口连接成功，但没有返回任何可用模型。', '#000');
+      showStatus('接口连接成功，但没有返回任何可用模型', '#000');
       selectEl.innerHTML = '<option value="">未获取到模型</option>';
     }
   } catch (error) {
-    showStatus(`❌ 获取失败: ${error.message}`, '#000');
+    showStatus(`获取失败: ${error.message}`, '#000');
     selectEl.innerHTML = '<option value="">获取失败</option>';
   }
 }
