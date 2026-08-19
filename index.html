@@ -18,37 +18,20 @@
     <div id="lockBg" class="lock-bg"></div> 
     <div id="lockMain" class="lock-content-main">
       <div class="lock-top">
-        <div id="lockIcon">
-          <svg width="22" height="30" viewBox="0 0 24 32" fill="white">
-            <path d="M17 12V8C17 5.24 14.76 3 12 3S7 5.24 7 8v4H6C4.9 12 4 12.9 4 14v13C4 28.1 4.9 29 6 29h12c1.1 0 2-.9 2-2V14C20 12.9 19.1 12 18 12h-1ZM9 12V8C9 6.34 10.34 5 12 5S15 6.34 15 8v4H9Z"/>
-          </svg>
-        </div>
+        <div id="lockIcon"><svg width="22" height="30" viewBox="0 0 24 32" fill="white"><path d="M17 12V8C17 5.24 14.76 3 12 3S7 5.24 7 8v4H6C4.9 12 4 12.9 4 14v13C4 28.1 4.9 29 6 29h12c1.1 0 2-.9 2-2V14C20 12.9 19.1 12 18 12h-1ZM9 12V8C9 6.34 10.34 5 12 5S15 6.34 15 8v4H9Z"/></svg></div>
         <div class="lock-time" id="lsTime">00:00</div>
         <div class="lock-date" id="lsDate">1月1日 星期一</div>
       </div>
-      <div class="lock-bottom-hint" id="lockHintBtn">
-        <div class="swipe-text">向上滑动以解锁</div>
-        <div class="swipe-bar"></div>
-      </div>
+      <div class="lock-bottom-hint" id="lockHintBtn"><div class="swipe-text">向上滑动以解锁</div><div class="swipe-bar"></div></div>
     </div>
     <div id="lockPasscode" class="lock-content-passcode">
       <div class="passcode-title" id="lsPasscodeTitle">输入密码 (初始:0000)</div>
-      <div class="passcode-dots" id="lsDots">
-        <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
-      </div>
+      <div class="passcode-dots" id="lsDots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
       <div class="keypad">
-        <div class="key" onclick="inputPasscode('1')">1</div>
-        <div class="key" onclick="inputPasscode('2')">2</div>
-        <div class="key" onclick="inputPasscode('3')">3</div>
-        <div class="key" onclick="inputPasscode('4')">4</div>
-        <div class="key" onclick="inputPasscode('5')">5</div>
-        <div class="key" onclick="inputPasscode('6')">6</div>
-        <div class="key" onclick="inputPasscode('7')">7</div>
-        <div class="key" onclick="inputPasscode('8')">8</div>
-        <div class="key" onclick="inputPasscode('9')">9</div>
-        <div class="key cancel" onclick="cancelPasscode()">取消</div>
-        <div class="key" onclick="inputPasscode('0')">0</div>
-        <div class="key delete" onclick="deletePasscode()">删</div>
+        <div class="key" onclick="inputPasscode('1')">1</div><div class="key" onclick="inputPasscode('2')">2</div><div class="key" onclick="inputPasscode('3')">3</div>
+        <div class="key" onclick="inputPasscode('4')">4</div><div class="key" onclick="inputPasscode('5')">5</div><div class="key" onclick="inputPasscode('6')">6</div>
+        <div class="key" onclick="inputPasscode('7')">7</div><div class="key" onclick="inputPasscode('8')">8</div><div class="key" onclick="inputPasscode('9')">9</div>
+        <div class="key cancel" onclick="cancelPasscode()">取消</div><div class="key" onclick="inputPasscode('0')">0</div><div class="key delete" onclick="deletePasscode()">删</div>
       </div>
     </div>
   </div>
@@ -73,47 +56,27 @@
     </div>
   </div>
 
-  <!-- === 美化首页 (入口) === -->
+  <!-- === 美化首页 === -->
   <div id="themeView" class="view">
-    <div class="nav-bar">
-      <div class="back-btn" onclick="openView('desktop')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>返回</div>
-      <div class="title">系统美化</div>
-      <div style="opacity: 0; width: 60px;">空</div>
-    </div>
+    <div class="nav-bar"><div class="back-btn" onclick="openView('desktop')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>返回</div><div class="title">系统美化</div><div style="opacity: 0; width: 60px;">空</div></div>
     <div class="form-container">
-      
-      <!-- 核心修改：带外框的大面板，点击进入新页面 -->
       <div class="theme-entry-card" onclick="openView('globalThemeDetailView')">
         <div class="theme-entry-left">
-          <div class="theme-entry-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-          </div>
-          <div class="theme-entry-text">
-            <div class="theme-entry-title">全局美化</div>
-            <div class="theme-entry-desc">锁屏、桌面壁纸、字体及图标设置</div>
-          </div>
+          <div class="theme-entry-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+          <div class="theme-entry-text"><div class="theme-entry-title">全局美化</div><div class="theme-entry-desc">锁屏、桌面壁纸、字体及图标设置</div></div>
         </div>
         <svg class="theme-entry-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
       </div>
-      
     </div>
   </div>
 
-  <!-- === 核心修改：全局美化详情页 === -->
+  <!-- === 美化详情 === -->
   <div id="globalThemeDetailView" class="view">
-    <div class="nav-bar">
-      <!-- 返回美化首页 -->
-      <div class="back-btn" onclick="openView('themeView')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>美化</div>
-      <div class="title">全局美化</div>
-      <div style="opacity: 0; width: 60px;">空</div>
-    </div>
+    <div class="nav-bar"><div class="back-btn" onclick="openView('themeView')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>美化</div><div class="title">全局美化</div><div style="opacity: 0; width: 60px;">空</div></div>
     <div class="form-container" style="overflow-y: auto;">
       <div class="form-group"><label>锁屏壁纸</label><div style="display: flex; flex-direction: column; gap: 10px;"><div class="avatar-uploader" style="width: 100%; height: 160px; border-radius: 12px;" onclick="document.getElementById('lockWpInput').click()"><img id="lockWpPreview" src="" style="display: none;"><span id="lockWpPlaceholder">点击选图</span></div><button class="delete-btn" style="margin: 0; padding: 10px; font-size: 15px;" onclick="resetLockWallpaper()">恢复默认锁屏</button></div><input type="file" id="lockWpInput" accept="image/*" style="display:none;" onchange="uploadLockWallpaper(event)"></div><hr style="border:0; border-top:1px dashed #e5e5e5;">
-      
       <div class="form-group"><label>桌面壁纸</label><div style="display: flex; flex-direction: column; gap: 10px;"><div class="avatar-uploader" style="width: 100%; height: 160px; border-radius: 12px;" onclick="document.getElementById('wallpaperInput').click()"><img id="wallpaperPreview" src="" style="display: none;"><span id="wallpaperPlaceholder">点击选图</span></div><button class="delete-btn" style="margin: 0; padding: 10px; font-size: 15px;" onclick="resetThemeWallpaper()">恢复默认桌面</button></div><input type="file" id="wallpaperInput" accept="image/*" style="display:none;" onchange="uploadThemeWallpaper(event)"></div><hr style="border:0; border-top:1px dashed #e5e5e5;">
-      
       <div class="form-group"><label>全局字体</label><div style="font-size:13px; color:#555; margin-bottom: 5px;" id="currentFontName">当前字体: 默认系统字体</div><input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" onchange="uploadThemeFont(event)" style="font-size: 14px;"><div style="font-size:12px; color:#000; margin-top:4px; line-height: 1.4;">已启用高性能数据库，支持任意大小字体。</div><button class="delete-btn" style="padding: 8px 12px; font-size: 14px;" onclick="resetThemeFont()">恢复默认字体</button></div><hr style="border:0; border-top:1px dashed #e5e5e5;">
-      
       <div class="form-group">
         <label>自定义应用图标</label>
         <div style="font-size:12px; color:#888; margin-bottom: 8px;">点击下方图标即可替换图片：</div>
@@ -139,25 +102,47 @@
     <div id="tabChats" class="tab-content"><div id="chatListContainer"></div></div>
     <div id="tabContacts" class="tab-content" style="display: none;"><div id="contactListContainer"></div></div>
     <div id="tabMoments" class="tab-content" style="display: none;"><div style="text-align:center; padding:50px 20px; color:#999;">动态功能开发中...</div></div>
-    <div id="tabMe" class="tab-content" style="display: none;"><div style="text-align:center; padding:50px 20px; color:#999;">个人主页开发中...</div></div>
+    
+    <!-- === 核心修改：我的主页 === -->
+    <div id="tabMe" class="tab-content" style="display: none;">
+      <!-- 个人名片卡片 -->
+      <div class="me-profile-card" onclick="openEditProfileView()">
+        <div class="me-avatar" id="meAvatarDisplay">我</div>
+        <div class="me-info">
+          <div class="me-name" id="meNameDisplay">我</div>
+          <div class="me-wechat-id" id="meIdDisplay">微信号: 未设置</div>
+          <div class="me-signature" id="meSigDisplay">个性签名...</div>
+        </div>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </div>
 
     <div class="tab-bar">
-      <div class="tab-item active" onclick="switchTab('chats')">
-        <div class="tab-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
-        <div>消息</div>
+      <div class="tab-item active" onclick="switchTab('chats')"><div class="tab-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div><div>消息</div></div>
+      <div class="tab-item" onclick="switchTab('contacts')"><div class="tab-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div>通讯录</div></div>
+      <div class="tab-item" onclick="switchTab('moments')"><div class="tab-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg></div><div>发现</div></div>
+      <div class="tab-item" onclick="switchTab('me')"><div class="tab-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div>我</div></div>
+    </div>
+  </div>
+
+  <!-- === 核心新增：编辑个人名片页面 === -->
+  <div id="editProfileView" class="view">
+    <div class="nav-bar">
+      <div class="back-btn" onclick="openView('wechatView')">取消</div>
+      <div class="title">个人信息</div>
+      <div class="action-btn" onclick="saveMyProfile()">保存</div>
+    </div>
+    <div class="form-container">
+      <div class="form-group" style="display: flex; flex-direction: column; align-items: center;">
+        <div class="avatar-uploader" onclick="document.getElementById('myAvatarInput').click()">
+          <img id="myAvatarPreview" src="" style="display: none;">
+          <span id="myAvatarPlaceholder">更换头像</span>
+        </div>
+        <input type="file" id="myAvatarInput" accept="image/*" style="display:none;" onchange="handleMyAvatarUpload(event)">
       </div>
-      <div class="tab-item" onclick="switchTab('contacts')">
-        <div class="tab-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-        <div>通讯录</div>
-      </div>
-      <div class="tab-item" onclick="switchTab('moments')">
-        <div class="tab-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg></div>
-        <div>发现</div>
-      </div>
-      <div class="tab-item" onclick="switchTab('me')">
-        <div class="tab-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
-        <div>我</div>
-      </div>
+      <div class="form-group"><label>昵称</label><input type="text" id="myNameInput" placeholder="你的微信昵称"></div>
+      <div class="form-group"><label>微信号</label><input type="text" id="myIdInput" placeholder="你的微信号"></div>
+      <div class="form-group"><label>个性签名</label><textarea id="mySigInput" placeholder="写点什么..."></textarea></div>
     </div>
   </div>
 
@@ -177,13 +162,7 @@
       <div id="statusInfo" style="font-size: 13px; color: #666; line-height: 1.4; text-align: center; padding: 8px; border-radius: 4px; background: #f0f0f0; display: none;"></div>
       <button class="submit-btn" onclick="saveSettings()" style="margin-top: 10px;">保存配置</button>
       <hr style="border:0; border-top:1px dashed #ccc; margin: 5px 0;">
-      <div class="form-group">
-        <label>锁屏密码设置</label>
-        <div style="font-size:12px; color:#555; margin-bottom: 5px;" id="currentPasscodeHint">当前锁定密码: <strong style="letter-spacing: 2px;">0000</strong></div>
-        <input type="password" id="oldPasscode" placeholder="输入原密码进行验证" maxlength="4">
-        <input type="password" id="newPasscode" placeholder="新密码 (4位纯数字)" maxlength="4" style="margin-top:5px;">
-        <button class="delete-btn" style="padding: 8px 12px; font-size: 14px; margin-top:5px;" onclick="changePasscode()">修改锁屏密码</button>
-      </div>
+      <div class="form-group"><label>锁屏密码设置</label><div style="font-size:12px; color:#555; margin-bottom: 5px;" id="currentPasscodeHint">当前锁定密码: <strong style="letter-spacing: 2px;">0000</strong></div><input type="password" id="oldPasscode" placeholder="输入原密码进行验证" maxlength="4"><input type="password" id="newPasscode" placeholder="新密码 (4位纯数字)" maxlength="4" style="margin-top:5px;"><button class="delete-btn" style="padding: 8px 12px; font-size: 14px; margin-top:5px;" onclick="changePasscode()">修改锁屏密码</button></div>
     </div>
   </div>
 </div>
