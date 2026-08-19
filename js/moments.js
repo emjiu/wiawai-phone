@@ -1,4 +1,4 @@
-// === 朋友圈业务逻辑 ===
+// === 朋友圈业务逻辑与 AI 后台调度 ===
 
 function loadMoments() {
   const data = localStorage.getItem('wechat_moments');
@@ -176,7 +176,7 @@ function publishMoment() {
       mentions: selectedMentions,
       blocks: selectedVisibility,
       time: new Date().getTime(),
-      aiHandled: false, // 标记：需要AI回复
+      aiHandled: false, 
       likes: [],
       comments: []
   });
@@ -185,7 +185,7 @@ function publishMoment() {
   renderMomentsFeed();
   openView('momentsView');
   
-  // 发送完毕后，延迟2秒主动唤醒AI检查，让回复更迅速
+  // 核心优化：发表完朋友圈后，等2秒钟主动触发一次AI，看有没有要评论的
   setTimeout(aiMomentsCronJob, 2000);
 }
 
@@ -334,7 +334,7 @@ function submitMomentComment() {
         name: myProfile.name || '我',
         replyTo: activeCommentReplyTo, 
         text: text,
-        isUser: true, // === 核心标记：这是真实用户的评论，AI 需要回应 ===
+        isUser: true, // 核心标记：真实用户评论，AI需要回应
         aiHandled: false 
     });
     
@@ -343,19 +343,17 @@ function submitMomentComment() {
     document.getElementById('momentCommentBar').style.display = 'none';
     renderMomentsFeed();
     
-    // 提交完评论后，延迟立刻去后台唤醒 AI
+    // 发送评论后也主动唤醒 AI 轮询
     setTimeout(aiMomentsCronJob, 2000);
 }
 
-// === 核心新增 1：键盘收起或失去焦点时，自动隐藏评论框 ===
+// 核心功能：当输入框失去焦点时，平滑隐藏
 document.getElementById('momentCommentInput').addEventListener('blur', function() {
-    // 设置 150ms 延迟，以防止用户在点击“发送”按钮前，框就瞬间消失导致发送失败
     setTimeout(() => {
         document.getElementById('momentCommentBar').style.display = 'none';
-    }, 150);
+    }, 150); // 留出一点延迟让发送按钮的点击事件生效
 });
 
-// === 核心新增 2：支持在评论框里按回车发送 ===
 document.getElementById('momentCommentInput').addEventListener('keypress', function(e) {
     if (e.key === 'Enter') {
         e.preventDefault();
@@ -369,7 +367,6 @@ document.addEventListener('click', function(e) {
     }
 });
 
-// === 控制台相关交互 ===
 function openMomentsConsoleView() {
     const allowList = document.getElementById('aiMomentsBotList');
     const blockList = document.getElementById('aiMomentsBlockList');
@@ -428,7 +425,7 @@ function saveMomentsConsole() {
 }
 
 
-// === 核心逻辑 3：AI 自动回复和必回逻辑 ===
+// === 核心修复：更强大、合规的大模型指令与后台防死锁调度 ===
 async function aiMomentsCronJob() {
     if (!aiMomentsConfig || !aiMomentsConfig.allowedBots || aiMomentsConfig.allowedBots.length === 0) return; 
     
@@ -442,13 +439,16 @@ async function aiMomentsCronJob() {
     
     const now = Date.now();
     let needsSave = false;
-    let needsRender = false;
     
+    // 遍历所有朋友圈，找出需要 AI 处理的
     for (let m of momentsData) {
-        // === 场景 A：我发了朋友圈，让没被屏蔽的随机 AI 过来点赞评论 ===
+        
+        // 场景 A：我发的朋友圈，没有被处理过，且达到了回复延迟时间
         if (m.senderId === 'me' && !m.aiHandled) {
             const minDiff = (now - m.time) / 60000;
             if (minDiff >= (aiMomentsConfig.replyDelay || 0)) {
+                
+                // === 核心锁定：在发请求前立即锁定这条朋友圈，防止其他轮询重复进来 ===
                 m.aiHandled = true; 
                 needsSave = true;
                 
@@ -461,15 +461,15 @@ async function aiMomentsCronJob() {
             }
         }
         
-        // === 场景 B：我评论了别人，或者我回复了 AI 的评论，目标 AI 必须回复我！ ===
+        // 场景 B：针对我的某条评论进行回复
         if (m.comments) {
             for (let c of m.comments) {
                 if (c.isUser && !c.aiHandled) {
+                    // 同理：发现需要处理，立刻加锁
                     c.aiHandled = true;
                     needsSave = true;
                     
                     let targetBotName = c.replyTo; 
-                    // 如果我没指名道姓回复谁，而这条朋友圈是某个 AI 发的，那目标就是该朋友圈主人
                     if (!targetBotName && m.senderId !== 'me') {
                         const poster = contacts.find(x => x.id === m.senderId);
                         if (poster) targetBotName = poster.name;
@@ -477,7 +477,6 @@ async function aiMomentsCronJob() {
                     
                     if (targetBotName) {
                         const bot = contacts.find(x => x.name === targetBotName);
-                        // 目标 AI 必须是被允许的，且没有被屏蔽评论的
                         if (bot && aiMomentsConfig.allowedBots.includes(bot.id) && !aiMomentsConfig.blockedCommenters.includes(bot.id)) {
                             triggerAiInteraction(apiUrl, apiKey, apiModel, bot, m, "comment", c.text);
                         }
@@ -489,21 +488,26 @@ async function aiMomentsCronJob() {
     
     if (needsSave) saveMoments();
     
-    // === 场景 C：AI 根据控制台定时发朋友圈 ===
+    // 场景 C：定时发圈
     const lastPostTime = parseInt(localStorage.getItem('ai_last_post_time') || '0');
     if (now - lastPostTime > (aiMomentsConfig.interval || 60) * 60000) {
+        
+        // === 核心锁定：一旦决定要发，先把时间戳占位，避免30秒内多次触发发圈 ===
+        localStorage.setItem('ai_last_post_time', now.toString());
+        
         const randomBotId = aiMomentsConfig.allowedBots[Math.floor(Math.random() * aiMomentsConfig.allowedBots.length)];
         triggerAiGenerateMoment(apiUrl, apiKey, apiModel, randomBotId);
     }
 }
 
-// 抽取出的公共后台交互函数（为了不阻塞其他操作）
+// 调用大模型互动的标准化函数
 async function triggerAiInteraction(apiUrl, apiKey, apiModel, bot, momentObj, type, userCommentText) {
     let userPrompt = "";
     if (type === "post") {
-        userPrompt = `我（你的朋友）刚刚发了一条朋友圈："${momentObj.text}"。\n请符合你的人设，给我写一句简短的评论。注意：不要带任何前后缀，直接输出评论内容即可。`;
+        // === 核心修改：防屏蔽。绝大多数模型如果只有 system prompt 甚至只有一句话容易触发截断。给出具体背景。 ===
+        userPrompt = `你是：${bot.name}。\n你的朋友在朋友圈发了一条动态："${momentObj.text || '[只有图片]'}"。\n请作为朋友，用符合你人设（${bot.persona}）的口吻，在朋友圈底下简短地回复一句评论。不要任何废话，直接输出回复即可。`;
     } else if (type === "comment") {
-        userPrompt = `我在朋友圈里对你说了一句评论："${userCommentText}"。\n请符合你的人设，简短地回复我。注意：不要带任何前后缀，直接输出回复内容即可。`;
+        userPrompt = `你是：${bot.name}。\n你的朋友在朋友圈对你评论道："${userCommentText}"。\n请用符合你人设（${bot.persona}）的口吻，简短地反驳或回复他/她。直接输出回复。`;
     }
     
     try {
@@ -513,7 +517,7 @@ async function triggerAiInteraction(apiUrl, apiKey, apiModel, bot, momentObj, ty
             body: JSON.stringify({ 
                 model: apiModel, 
                 messages: [
-                    {role:"system", content: bot.persona},
+                    {role:"system", content: "你现在在玩一个微信朋友圈角色扮演游戏。请完全沉浸在给定的人设中，简短回复。"},
                     {role:"user", content: userPrompt}
                 ], 
                 temperature: 0.8 
@@ -524,7 +528,6 @@ async function triggerAiInteraction(apiUrl, apiKey, apiModel, bot, momentObj, ty
         if (data.choices && data.choices.length > 0) {
             let reply = data.choices[0].message.content.replace(/\"/g, '').replace(/\[Enter\]/gi, '');
             
-            // 针对帖子进行评论时，才偶尔顺手点个赞
             if (type === "post") {
                 if (!momentObj.likes) momentObj.likes = [];
                 if (Math.random() > 0.3 && !momentObj.likes.includes(bot.name)) momentObj.likes.push(bot.name);
@@ -553,7 +556,7 @@ function forceSpecificAiMoment() {
     if (!apiUrl.endsWith('/chat/completions')) apiUrl += '/chat/completions';
     
     triggerAiGenerateMoment(apiUrl, apiKey, apiModel, targetBotId);
-    alert('通知发送成功！请退出控制台，稍等片刻后刷新朋友圈查看。');
+    alert('请求已发射 🚀 大约几秒后刷新朋友圈查看。');
 }
 
 async function triggerAiGenerateMoment(apiUrl, apiKey, apiModel, botId) {
@@ -567,8 +570,8 @@ async function triggerAiGenerateMoment(apiUrl, apiKey, apiModel, botId) {
             body: JSON.stringify({ 
                 model: apiModel, 
                 messages: [
-                    {role: "system", content: bot.persona},
-                    {role: "user", content: "请符合你的人设，发一条简短的朋友圈动态，分享生活、吐槽或心情。只需要文字，不要加任何前后缀。"}
+                    {role: "system", content: "这是一个朋友圈扮演游戏。"},
+                    {role: "user", content: `你是：${bot.name}。你的人设是：${bot.persona}。\n请完全沉浸在此人设中，发一条简短的朋友圈，分享你的生活、吐槽或心情。只需文字，不要带任何前置动作或引号。`}
                 ], 
                 temperature: 0.9 
             })
@@ -591,6 +594,7 @@ async function triggerAiGenerateMoment(apiUrl, apiKey, apiModel, botId) {
                 comments: []
             });
             saveMoments();
+            // === 这里如果是成功发出去了，再把当前时间戳记录一下，确保证据准确 ===
             localStorage.setItem('ai_last_post_time', Date.now().toString());
             if (document.getElementById('momentsView').classList.contains('active')) renderMomentsFeed();
         }
