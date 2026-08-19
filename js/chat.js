@@ -3,6 +3,12 @@ function loadContacts() {
   const data = localStorage.getItem('wechat_contacts');
   if (data) {
     contacts = JSON.parse(data);
+    // 兼容老数据：给以前添加的联系人默认补上显示在聊天列表的标记
+    contacts.forEach(c => {
+      if (c.showInChat === undefined) {
+          c.showInChat = true; 
+      }
+    });
   } else {
     contacts = [{
       id: 'default_1',
@@ -10,6 +16,7 @@ function loadContacts() {
       persona: '你是一个热心的AI助理，用简短友好的语言回答问题。',
       greeting: '你好！我是小助手，请问有什么可以帮您？',
       avatar: '',
+      showInChat: true, // 默认的小助手直接显示在聊天列表
       history: [{ sender: 'bot', text: '你好！我是小助手，请问有什么可以帮您？' }]
     }];
     saveContacts();
@@ -26,7 +33,13 @@ function openSelectContactView() {
   contacts.forEach(c => {
     const item = document.createElement('div');
     item.className = 'list-item';
-    item.onclick = () => openChatRoom(c.id);
+    item.onclick = () => {
+        // === 核心修改：从右上角发起聊天时，将其激活并放入聊天列表 ===
+        const target = contacts.find(x => x.id === c.id);
+        target.showInChat = true;
+        saveContacts();
+        openChatRoom(c.id);
+    };
     
     const avatar = document.createElement('div');
     avatar.className = 'avatar';
@@ -133,18 +146,27 @@ function saveContact() {
       persona: persona,
       greeting: greeting,
       avatar: tempAvatarBase64,
+      showInChat: false, // === 核心修改：新添加的角色不会自动出现在聊天列表 ===
       history: []
     };
     if (greeting) newContact.history.push({ sender: 'bot', text: greeting });
     contacts.push(newContact);
   }
   saveContacts();
-  switchTab('contacts');
+  switchTab('contacts'); // 保存后自动跳转到通讯录页面
   openView('wechatView');
 }
 
 function goToChatFromForm() {
-  if (editingContactId) openChatRoom(editingContactId);
+  if (editingContactId) {
+      // === 核心修改：如果在详情页主动点击“发消息”，则将其加入聊天列表 ===
+      const target = contacts.find(x => x.id === editingContactId);
+      if (target) {
+          target.showInChat = true;
+          saveContacts();
+      }
+      openChatRoom(editingContactId);
+  }
 }
 
 function deleteContact() {
@@ -179,7 +201,16 @@ function renderContacts() {
 function renderChats() {
   const container = document.getElementById('chatListContainer');
   container.innerHTML = '';
-  contacts.forEach(c => {
+  
+  // === 核心修改：过滤出被允许显示在聊天列表中的会话 ===
+  const activeChats = contacts.filter(c => c.showInChat === true);
+  
+  if (activeChats.length === 0) {
+      container.innerHTML = '<div style="text-align:center; padding:40px 20px; color:#999; font-size:14px;">暂无消息，请点击右上角发起聊天<br>或在通讯录中选择好友发送消息</div>';
+      return;
+  }
+
+  activeChats.forEach(c => {
     const item = document.createElement('div');
     item.className = 'list-item';
     item.onclick = () => openChatRoom(c.id);
@@ -380,20 +411,15 @@ async function sendMessage() {
         .map(msg => msg.trim())
         .filter(msg => msg.length > 0 && msg.toLowerCase() !== '[enter]');
     
-    // === 核心修改：异步延迟发送消息，模仿真人连续发微信 ===
     for (let i = 0; i < splitMessages.length; i++) {
         const msg = splitMessages[i];
-        
-        // 将消息推入历史记录
         contact.history.push({ sender: 'bot', text: msg });
         saveContacts();
         
-        // 如果当前还在这个聊天界面，则实时渲染出来（页面会自动滚动到底部）
         if (currentContactId === contact.id) {
             renderMessages();
         }
         
-        // 如果不是最后一条消息，让程序“等待（停顿）” 1.2 秒，再发下一条
         if (i < splitMessages.length - 1) {
             await new Promise(resolve => setTimeout(resolve, 1200));
         }
