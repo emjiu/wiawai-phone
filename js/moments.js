@@ -182,9 +182,7 @@ function publishMoment() {
   
   prependNewMomentToDOM(newMoment);
   openView('momentsView');
-  
-  // 核心：无延迟，立刻触发后台去让AI思考并秒回
-  setTimeout(aiMomentsCronJob, 1000); 
+  setTimeout(aiMomentsCronJob, 2000); 
 }
 
 function buildSingleMomentHTML(m) {
@@ -203,8 +201,7 @@ function buildSingleMomentHTML(m) {
     let tagsHtml = '';
     if (m.location) tagsHtml += `<span class="moment-tag">📍 ${m.location}</span>`;
     if (m.mentions && m.mentions.length > 0) tagsHtml += `<span class="moment-tag">@ ${m.mentions.join(',')}</span>`;
-    if (m.blocks && m.blocks.length > 0) tagsHtml += `<span class="moment-tag" style="color:#ff3b30;">屏蔽 ${m.blocks.join(',')}</span>`;
-
+    
     let likesHtml = '';
     if (m.likes && m.likes.length > 0) {
         likesHtml = `<div class="moment-likes"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg> <span>${m.likes.join(', ')}</span></div>`;
@@ -230,6 +227,14 @@ function buildSingleMomentHTML(m) {
                       </span>`;
     }
 
+    // === 核心新增：加入动态的分组可见 SVG 标记 ===
+    let blockIconHtml = '';
+    if (m.blocks && m.blocks.length > 0) {
+        blockIconHtml = `<span class="moment-block-icon" title="屏蔽了: ${m.blocks.join(',')}">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                         </span>`;
+    }
+
     return `
       <div class="moment-item" id="moment_${m.id}">
          <div class="moment-avatar">${avatarSrc}</div>
@@ -240,7 +245,7 @@ function buildSingleMomentHTML(m) {
             ${tagsHtml ? `<div class="moment-tags-container">${tagsHtml}</div>` : ''}
             
             <div class="moment-time-action">
-              <div class="moment-time">${getTimeAgo(m.time)} ${deleteHtml}</div>
+              <div class="moment-time">${getTimeAgo(m.time)} ${deleteHtml} ${blockIconHtml}</div>
               <div class="moment-interact-btn" onclick="toggleMomentMenu(${m.id})">
                  <svg width="16" height="16" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2"></circle><circle cx="18" cy="12" r="2"></circle></svg>
               </div>
@@ -369,8 +374,6 @@ function submitMomentComment() {
     document.getElementById('momentCommentBar').style.display = 'none';
     
     updateMomentDOM(activeCommentMomentId); 
-    
-    // 核心：无延迟，立刻触发后台去让AI思考并秒回
     setTimeout(aiMomentsCronJob, 1000);
 }
 
@@ -433,7 +436,6 @@ function saveMomentsConsole() {
     openView('wechatView'); 
 }
 
-// === 核心逻辑：AI 自动回复和必回机制 ===
 async function aiMomentsCronJob() {
     if (!aiMomentsConfig || !aiMomentsConfig.allowedBots || aiMomentsConfig.allowedBots.length === 0) return; 
     
@@ -449,7 +451,6 @@ async function aiMomentsCronJob() {
     let needsSave = false;
     
     for (let m of momentsData) {
-        // 场景 A：我发的朋友圈，没有被处理过。直接秒回复，无需等待延迟。
         if (m.senderId === 'me' && !m.aiHandled) {
             m.aiHandled = true; 
             needsSave = true;
@@ -458,11 +459,14 @@ async function aiMomentsCronJob() {
             if (validBots.length > 0) {
                 const botId = validBots[Math.floor(Math.random() * validBots.length)];
                 const bot = contacts.find(c => c.id === botId);
-                if (bot) triggerAiInteraction(apiUrl, apiKey, apiModel, bot, m, "post", null);
+                
+                // 核心修改：如果是由于设置了不给谁看，那么那个人绝对不会来点赞评论
+                if (bot && (!m.blocks || !m.blocks.includes(bot.name))) {
+                    triggerAiInteraction(apiUrl, apiKey, apiModel, bot, m, "post", null);
+                }
             }
         }
         
-        // 场景 B：针对我的某条评论进行回复，同样立刻秒回
         if (m.comments) {
             for (let c of m.comments) {
                 if (c.isUser && !c.aiHandled) {
@@ -488,7 +492,6 @@ async function aiMomentsCronJob() {
     
     if (needsSave) saveMoments();
     
-    // 场景 C：定时发圈
     const lastPostTime = parseInt(localStorage.getItem('ai_last_post_time') || '0');
     if (now - lastPostTime > (aiMomentsConfig.interval || 60) * 60000) {
         localStorage.setItem('ai_last_post_time', now.toString());
@@ -498,7 +501,6 @@ async function aiMomentsCronJob() {
 }
 
 async function triggerAiInteraction(apiUrl, apiKey, apiModel, bot, momentObj, type, userCommentText) {
-    // 仿真人打字延迟（1.5-3秒）
     await new Promise(r => setTimeout(r, 1500 + Math.random() * 1500));
 
     let userPrompt = "";
@@ -556,7 +558,7 @@ function forceSpecificAiMoment() {
     if (!apiUrl.endsWith('/chat/completions')) apiUrl += '/chat/completions';
     
     triggerAiGenerateMoment(apiUrl, apiKey, apiModel, targetBotId);
-    alert('请求已发射 🚀 大约几秒后刷新朋友圈即可看到。');
+    alert('请求已发射 🚀 稍等片刻后刷新朋友圈即可看到。');
 }
 
 async function triggerAiGenerateMoment(apiUrl, apiKey, apiModel, botId) {
