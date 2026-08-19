@@ -15,6 +15,7 @@ function updateMyProfileDisplay() {
   const idDisplay = document.getElementById('meIdDisplay');
   const sigDisplay = document.getElementById('meSigDisplay');
   const avatarDisplay = document.getElementById('meAvatarDisplay');
+  
   const mName = document.getElementById('momentsNameDisplay');
   const mAvatar = document.getElementById('momentsAvatarDisplay');
 
@@ -175,7 +176,11 @@ function changePasscode() {
 
 function openView(viewId) {
   if (document.activeElement) document.activeElement.blur();
-  if (viewId !== 'momentsView') document.getElementById('momentCommentBar').style.display = 'none';
+  
+  if (viewId !== 'momentsView') {
+      const commentBar = document.getElementById('momentCommentBar');
+      if(commentBar) commentBar.style.display = 'none';
+  }
 
   window.scrollTo(0, 0); document.body.scrollTop = 0;
   document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
@@ -187,42 +192,7 @@ function openView(viewId) {
   if (viewId === 'momentsView') renderMomentsFeed();
 }
 
-// === 核心新增：打开聊天设置 ===
-function openChatDetailView() {
-    if (!currentContactId) return;
-    const contact = contacts.find(c => c.id === currentContactId);
-    if (!contact) return;
-    
-    document.getElementById('chatDetailNameInput').value = contact.name || '';
-    document.getElementById('chatDetailMemoryInput').value = contact.memoryTurns || 20;
-    
-    openView('chatDetailView');
-}
-
-// === 核心新增：保存聊天设置 ===
-function saveChatDetail() {
-    if (!currentContactId) return;
-    const contact = contacts.find(c => c.id === currentContactId);
-    if (!contact) return;
-    
-    const newName = document.getElementById('chatDetailNameInput').value.trim();
-    const newMemory = parseInt(document.getElementById('chatDetailMemoryInput').value) || 20;
-    
-    if (!newName) return alert('备注名不能为空');
-    
-    contact.name = newName;
-    contact.memoryTurns = newMemory;
-    
-    saveContacts();
-    
-    // 强制刷新聊天室顶部名字，并更新联系人列表
-    document.getElementById('chatRoomTitle').innerText = contact.name; 
-    renderContacts();
-    renderChats();
-    
-    openView('chatRoom');
-}
-
+// === 核心修改：明确指定点击加号时调用的函数，防止按钮失效 ===
 function switchTab(tabName) {
   const tabs = document.querySelectorAll('.tab-item');
   tabs.forEach(t => t.classList.remove('active'));
@@ -237,29 +207,38 @@ function switchTab(tabName) {
     tabs[0].classList.add('active');
     document.getElementById('tabChats').style.display = 'block';
     titleEl.innerText = '微信';
+    
     actionBtn.innerHTML = svgPlus;
     actionBtn.style.opacity = '1';
+    actionBtn.style.pointerEvents = 'auto'; // 确保可点击
     actionBtn.onclick = openSelectContactView;
     renderChats();
+    
   } else if (tabName === 'contacts') {
     tabs[1].classList.add('active');
     document.getElementById('tabContacts').style.display = 'block';
     titleEl.innerText = '通讯录';
+    
     actionBtn.innerHTML = svgPlus;
     actionBtn.style.opacity = '1';
+    actionBtn.style.pointerEvents = 'auto'; // 确保可点击
     actionBtn.onclick = () => openContactForm();
     renderContacts();
+    
   } else if (tabName === 'moments') {
     tabs[2].classList.add('active');
     document.getElementById('tabMoments').style.display = 'block';
     titleEl.innerText = '发现';
     actionBtn.style.opacity = '0'; 
+    actionBtn.style.pointerEvents = 'none'; // 防止透明按钮被误触
     actionBtn.onclick = null;
+    
   } else if (tabName === 'me') {
     tabs[3].classList.add('active');
     document.getElementById('tabMe').style.display = 'block';
     titleEl.innerText = '我';
     actionBtn.style.opacity = '0'; 
+    actionBtn.style.pointerEvents = 'none'; // 防止透明按钮被误触
     actionBtn.onclick = null;
     updateMyProfileDisplay();
   }
