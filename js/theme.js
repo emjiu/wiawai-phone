@@ -11,7 +11,6 @@ function loadTheme() {
   applyThemeIcons(savedIcons);
 }
 
-// 锁屏壁纸功能
 function applyLockWallpaper(base64) {
   const lockBg = document.getElementById('lockBg');
   const preview = document.getElementById('lockWpPreview');
@@ -20,7 +19,6 @@ function applyLockWallpaper(base64) {
     lockBg.style.background = `url(${base64})`;
     if(preview) { preview.src = base64; preview.style.display = 'block'; placeholder.style.display = 'none'; }
   } else {
-    // === 核心修改：恢复默认锁屏壁纸时，颜色与桌面保持一致 ===
     lockBg.style.background = 'linear-gradient(135deg, #2c3e50 0%, #000000 100%)';
     if(preview) { preview.src = ''; preview.style.display = 'none'; placeholder.style.display = 'block'; }
   }
@@ -62,7 +60,6 @@ function resetLockWallpaper() {
   applyLockWallpaper(null);
 }
 
-// 桌面壁纸功能
 function applyThemeWallpaper(base64) {
   const desktop = document.getElementById('desktop');
   const preview = document.getElementById('wallpaperPreview');
@@ -71,7 +68,7 @@ function applyThemeWallpaper(base64) {
     desktop.style.background = `url(${base64}) no-repeat center center / cover`;
     if(preview) { preview.src = base64; preview.style.display = 'block'; placeholder.style.display = 'none'; }
   } else {
-    desktop.style.background = 'linear-gradient(135deg, #2c3e50 0%, #000000 100%)';
+    desktop.style.background = 'linear-gradient(135deg, #222222 0%, #000000 100%)';
     if(preview) { preview.src = ''; preview.style.display = 'none'; placeholder.style.display = 'block'; }
   }
 }
@@ -130,6 +127,7 @@ function openDB() {
   });
 }
 
+// === 核心修改：渲染字体名称 ===
 function applyThemeFont(fontBlob) {
   let styleEl = document.getElementById('customFontStyle');
   if (!styleEl) {
@@ -141,14 +139,22 @@ function applyThemeFont(fontBlob) {
     URL.revokeObjectURL(currentFontUrl);
     currentFontUrl = null;
   }
+  
+  const fontNameHint = document.getElementById('currentFontName');
+  
   if (fontBlob) {
     currentFontUrl = URL.createObjectURL(fontBlob);
     styleEl.innerHTML = `
       @font-face { font-family: 'WaiWaiCustomFont'; src: url('${currentFontUrl}'); }
       * { font-family: 'WaiWaiCustomFont', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important; }
     `;
+    let savedFontName = localStorage.getItem('theme_font_name');
+    if (fontNameHint && savedFontName) {
+        fontNameHint.innerHTML = `当前字体: <strong style="color:#007aff;">${savedFontName}</strong>`;
+    }
   } else {
     styleEl.innerHTML = '';
+    if (fontNameHint) fontNameHint.innerHTML = `当前字体: 默认系统字体`;
   }
 }
 
@@ -182,6 +188,10 @@ async function uploadThemeFont(event) {
       request.onsuccess = () => resolve();
       request.onerror = () => reject(tx.error);
     });
+    
+    // 存入文件名
+    localStorage.setItem('theme_font_name', file.name);
+    
     applyThemeFont(file);
     alert('字体更换成功！(支持大文件)');
   } catch (err) {
@@ -202,6 +212,8 @@ async function resetThemeFont() {
       request.onsuccess = () => resolve();
     });
   } catch (err) {}
+  
+  localStorage.removeItem('theme_font_name');
   applyThemeFont(null);
   document.getElementById('fontInput').value = '';
 }
@@ -221,7 +233,7 @@ const defaultApps = [
   },
   { 
     id: 'settings', bg: 'bg-settings', 
-    svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>` 
+    svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>` 
   }
 ];
 
