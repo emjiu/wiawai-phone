@@ -12,7 +12,6 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .view.active { transform: translateX(0); z-index: 10; visibility: visible; }
 
 .nav-bar { position: relative; height: 50px; background: #ededed; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #d9d9d9; flex-shrink: 0; }
-/* 调整返回按钮布局，让 SVG 和文字对齐 */
 .nav-bar .back-btn { display: flex; align-items: center; gap: 2px; color: #000; font-size: 16px; cursor: pointer; user-select: none; position: relative; z-index: 2; font-weight: 500; }
 .nav-bar .action-btn { color: #000; font-size: 16px; cursor: pointer; user-select: none; position: relative; z-index: 2; font-weight: 500; }
 .nav-bar .title { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 600; font-size: 17px; color: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 60%; text-align: center; z-index: 1; }
@@ -35,7 +34,6 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .tab-content { flex: 1; overflow-y: auto; background: #f7f7f7; }
 .tab-bar { height: 55px; background: #f7f7f7; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-around; align-items: center; flex-shrink: 0; }
 .tab-item { display: flex; flex-direction: column; align-items: center; color: #999; font-size: 11px; cursor: pointer; }
-/* 底部导航选中状态，SVG 变黑 */
 .tab-item.active { color: #000; font-weight: 500; } 
 .tab-item.active svg { stroke: #000; }
 .tab-item .tab-icon { margin-bottom: 2px; display: flex; justify-content: center; align-items: center; }
@@ -85,6 +83,30 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .toggle-eye { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 50px; display: flex; justify-content: center; align-items: center; cursor: pointer; user-select: none; background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,1) 35%); border-radius: 0 5px 5px 0; }
 .toggle-eye svg { stroke: #888; transition: stroke 0.2s; }
 .toggle-eye:hover svg { stroke: #333; }
+
+/* === 核心新增：外框线包裹的大面板入口样式 === */
+.theme-entry-card {
+  border: 1px solid #d9d9d9;
+  border-radius: 12px;
+  padding: 24px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #fff;
+  cursor: pointer;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.03);
+  transition: background 0.2s, transform 0.1s;
+}
+.theme-entry-card:active { background: #f2f2f2; transform: scale(0.98); }
+.theme-entry-left { display: flex; align-items: center; gap: 15px; }
+.theme-entry-icon { 
+  width: 40px; height: 40px; background: #f0f0f0; border-radius: 10px; 
+  display: flex; justify-content: center; align-items: center;
+}
+.theme-entry-text { display: flex; flex-direction: column; gap: 4px; }
+.theme-entry-title { font-size: 18px; font-weight: 600; color: #000; }
+.theme-entry-desc { font-size: 13px; color: #888; }
+.theme-entry-chevron { transition: transform 0.2s; }
 
 /* 锁屏样式 */
 .lock-screen-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 999; overflow: hidden; transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); background-color: #000; }
