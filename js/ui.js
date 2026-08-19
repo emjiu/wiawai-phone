@@ -2,15 +2,11 @@ const svgLocked = `<svg width="22" height="30" viewBox="0 0 24 32" fill="white">
 const svgUnlocked = `<svg width="22" height="30" viewBox="0 0 24 32" fill="white"><path d="M12 3C9.24 3 7 5.24 7 8v4H6C4.9 12 4 12.9 4 14v13C4 28.1 4.9 29 6 29h12c1.1 0 2-.9 2-2V14C20 12.9 19.1 12 18 12H9V8C9 6.34 10.34 5 12 5S15 6.34 15 8h2C17 5.24 14.76 3 12 3Z"/></svg>`;
 const svgEyeClosed = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
 const svgEyeOpen = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
-
-// === 核心修改：统一的通用加号 SVG ===
 const svgPlus = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`;
 
 function loadMyProfile() {
   const data = localStorage.getItem('my_profile');
-  if (data) {
-      myProfile = JSON.parse(data);
-  }
+  if (data) myProfile = JSON.parse(data);
   updateMyProfileDisplay();
 }
 
@@ -19,16 +15,26 @@ function updateMyProfileDisplay() {
   const idDisplay = document.getElementById('meIdDisplay');
   const sigDisplay = document.getElementById('meSigDisplay');
   const avatarDisplay = document.getElementById('meAvatarDisplay');
+  
+  // 同步更新朋友圈封面的名字和头像
+  const mName = document.getElementById('momentsNameDisplay');
+  const mAvatar = document.getElementById('momentsAvatarDisplay');
 
   if(nameDisplay) nameDisplay.innerText = myProfile.name || '我';
+  if(mName) mName.innerText = myProfile.name || '我';
+  
   if(idDisplay) idDisplay.innerText = `微信号: ${myProfile.wechatId || '未设置'}`;
   if(sigDisplay) sigDisplay.innerText = myProfile.signature || '个性签名...';
   
-  if (avatarDisplay) {
+  if (avatarDisplay && mAvatar) {
       if (myProfile.avatar) {
-          avatarDisplay.innerHTML = `<img src="${myProfile.avatar}">`;
+          const imgStr = `<img src="${myProfile.avatar}" style="width:100%;height:100%;object-fit:cover;">`;
+          avatarDisplay.innerHTML = imgStr;
+          mAvatar.innerHTML = imgStr;
       } else {
-          avatarDisplay.innerText = myProfile.name ? myProfile.name.charAt(0) : '我';
+          const char = myProfile.name ? myProfile.name.charAt(0) : '我';
+          avatarDisplay.innerText = char;
+          mAvatar.innerText = char;
       }
   }
 }
@@ -37,11 +43,10 @@ function openEditProfileView() {
   document.getElementById('myNameInput').value = myProfile.name || '';
   document.getElementById('myIdInput').value = myProfile.wechatId || '';
   document.getElementById('mySigInput').value = myProfile.signature || '';
-  
   tempMyAvatarBase64 = myProfile.avatar || '';
+  
   const preview = document.getElementById('myAvatarPreview');
   const placeholder = document.getElementById('myAvatarPlaceholder');
-  
   if (tempMyAvatarBase64) {
       preview.src = tempMyAvatarBase64;
       preview.style.display = 'block';
@@ -51,7 +56,6 @@ function openEditProfileView() {
       preview.style.display = 'none';
       placeholder.style.display = 'block';
   }
-  
   openView('editProfileView');
 }
 
@@ -98,32 +102,28 @@ function saveMyProfile() {
   updateMyProfileDisplay();
   
   if (currentContactId) renderMessages();
-  
+  renderMomentsFeed(); // 刷新朋友圈里的头像
   openView('wechatView');
 }
 
+function toggleAccordion(contentId, headerEl) {
+  const content = document.getElementById(contentId);
+  const chevron = headerEl.querySelector('.chevron');
+  if (content.classList.contains('open')) {
+    content.classList.remove('open');
+    chevron.classList.remove('open');
+  } else {
+    content.classList.add('open');
+    chevron.classList.add('open');
+  }
+}
 
 function inputPasscode(num) {
-  if (currentPasscode.length < 4) {
-      currentPasscode += num;
-      updateDots();
-  }
-  if (currentPasscode.length === 4) {
-      setTimeout(verifyPasscode, 50); 
-  }
+  if (currentPasscode.length < 4) { currentPasscode += num; updateDots(); }
+  if (currentPasscode.length === 4) setTimeout(verifyPasscode, 50); 
 }
-
-function deletePasscode() {
-  currentPasscode = currentPasscode.slice(0, -1);
-  updateDots();
-}
-
-function cancelPasscode() {
-  currentPasscode = '';
-  updateDots();
-  document.getElementById('lockScreen').classList.remove('show-passcode');
-}
-
+function deletePasscode() { currentPasscode = currentPasscode.slice(0, -1); updateDots(); }
+function cancelPasscode() { currentPasscode = ''; updateDots(); document.getElementById('lockScreen').classList.remove('show-passcode'); }
 function updateDots() {
   const dots = document.querySelectorAll('#lsDots .dot');
   dots.forEach((dot, index) => {
@@ -131,7 +131,6 @@ function updateDots() {
       else dot.classList.remove('filled');
   });
 }
-
 function verifyPasscode() {
   let target = localStorage.getItem('lock_passcode') || '0000';
   if (currentPasscode === target) {
@@ -141,9 +140,7 @@ function verifyPasscode() {
       setTimeout(() => {
           document.getElementById('lockScreen').classList.add('unlocked');
           setTimeout(() => { 
-              lockIcon.innerHTML = svgLocked; 
-              currentPasscode = ''; 
-              updateDots(); 
+              lockIcon.innerHTML = svgLocked; currentPasscode = ''; updateDots(); 
               document.getElementById('lockScreen').classList.remove('show-passcode'); 
           }, 600);
       }, 250);
@@ -153,8 +150,7 @@ function verifyPasscode() {
       document.getElementById('lsPasscodeTitle').innerText = '密码错误，请重试';
       setTimeout(() => {
           dotsContainer.classList.remove('shake');
-          currentPasscode = '';
-          updateDots();
+          currentPasscode = ''; updateDots();
           let savedPasscode = localStorage.getItem('lock_passcode');
           document.getElementById('lsPasscodeTitle').innerText = savedPasscode ? '输入密码' : '输入密码 (初始:0000)';
       }, 400);
@@ -168,35 +164,28 @@ function updatePasscodeHint() {
       hintEl.innerHTML = `当前锁定密码: <strong style="letter-spacing: 2px;">${current}</strong>`;
   }
 }
-
 function changePasscode() {
   let oldP = document.getElementById('oldPasscode').value;
   let newP = document.getElementById('newPasscode').value;
   let current = localStorage.getItem('lock_passcode') || '0000';
   if (oldP !== current) return alert('原密码验证失败');
   if (newP.length !== 4 || isNaN(newP)) return alert('新密码必须是4位纯数字');
-  
   localStorage.setItem('lock_passcode', newP);
   alert('锁屏密码修改成功');
-  document.getElementById('oldPasscode').value = '';
-  document.getElementById('newPasscode').value = '';
+  document.getElementById('oldPasscode').value = ''; document.getElementById('newPasscode').value = '';
   updatePasscodeHint(); 
 }
 
 function openView(viewId) {
   if (document.activeElement) document.activeElement.blur();
-  window.scrollTo(0, 0);
-  document.body.scrollTop = 0;
-
+  window.scrollTo(0, 0); document.body.scrollTop = 0;
   document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
   document.getElementById(viewId).classList.add('active');
   
-  if (viewId !== 'chatRoom') {
-     isWaitingForAi = false;
-     updateSendButtonState();
-  }
+  if (viewId !== 'chatRoom') { isWaitingForAi = false; updateSendButtonState(); }
   if (viewId === 'worldBookMainView') renderWorldBooks();
   if (viewId === 'settingsView') updatePasscodeHint();
+  if (viewId === 'momentsView') renderMomentsFeed();
 }
 
 function switchTab(tabName) {
@@ -213,7 +202,6 @@ function switchTab(tabName) {
     tabs[0].classList.add('active');
     document.getElementById('tabChats').style.display = 'block';
     titleEl.innerText = '微信';
-    // === 核心修改：动态植入 SVG 加号 ===
     actionBtn.innerHTML = svgPlus;
     actionBtn.style.opacity = '1';
     actionBtn.onclick = openSelectContactView;
@@ -222,7 +210,6 @@ function switchTab(tabName) {
     tabs[1].classList.add('active');
     document.getElementById('tabContacts').style.display = 'block';
     titleEl.innerText = '通讯录';
-    // === 核心修改：动态植入 SVG 加号 ===
     actionBtn.innerHTML = svgPlus;
     actionBtn.style.opacity = '1';
     actionBtn.onclick = () => openContactForm();
@@ -246,13 +233,8 @@ function switchTab(tabName) {
 function toggleApiKeyVisibility() {
   const input = document.getElementById('apiKeyInput');
   const eye = document.getElementById('apiKeyEye');
-  if (input.type === 'password') {
-    input.type = 'text';
-    eye.innerHTML = svgEyeOpen; 
-  } else {
-    input.type = 'password';
-    eye.innerHTML = svgEyeClosed; 
-  }
+  if (input.type === 'password') { input.type = 'text'; eye.innerHTML = svgEyeOpen; } 
+  else { input.type = 'password'; eye.innerHTML = svgEyeClosed; }
 }
 
 function loadSettings() {
@@ -277,9 +259,7 @@ function saveSettings() {
 
 function showStatus(text, color = '#666') {
   const div = document.getElementById('statusInfo');
-  div.style.display = 'block';
-  div.style.color = color;
-  div.innerText = text;
+  div.style.display = 'block'; div.style.color = color; div.innerText = text;
 }
 
 async function fetchModels() {
@@ -306,10 +286,7 @@ async function fetchModels() {
       const oRes = await fetch(origin + '/api/tags');
       if (oRes.ok) {
         const oData = await oRes.json();
-        if (oData.models) {
-          models = oData.models.map(m => m.name);
-          isLocalOllama = true;
-        }
+        if (oData.models) { models = oData.models.map(m => m.name); isLocalOllama = true; }
       }
     } catch (e) { }
 
@@ -318,9 +295,7 @@ async function fetchModels() {
       if (cRes.ok) {
         const cData = await cRes.json();
         if (cData.data) models = cData.data.map(m => m.id);
-      } else {
-        throw new Error('HTTP ' + cRes.status);
-      }
+      } else { throw new Error('HTTP ' + cRes.status); }
     }
 
     if (models.length > 0) {
@@ -328,8 +303,7 @@ async function fetchModels() {
       selectEl.innerHTML = '';
       models.forEach(m => {
         const opt = document.createElement('option');
-        opt.value = m;
-        opt.innerText = m;
+        opt.value = m; opt.innerText = m;
         selectEl.appendChild(opt);
       });
       const savedModel = localStorage.getItem('apiModel');
