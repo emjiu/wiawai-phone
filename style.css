@@ -11,10 +11,10 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 }
 .view.active { transform: translateX(0); z-index: 10; visibility: visible; }
 
-.nav-bar { background: #ededed; } /* 微信页面整体底色 */
 .nav-bar { position: relative; height: 50px; background: #ededed; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #d9d9d9; flex-shrink: 0; }
-.nav-bar .back-btn { display: flex; align-items: center; gap: 2px; color: #000; font-size: 16px; cursor: pointer; user-select: none; position: relative; z-index: 2; font-weight: 500; }
-.nav-bar .action-btn { color: #000; font-size: 16px; cursor: pointer; user-select: none; position: relative; z-index: 2; font-weight: 500; }
+/* 优化纯图标按钮的点击区域与对齐 */
+.nav-bar .back-btn { display: flex; align-items: center; justify-content: flex-start; width: 40px; height: 100%; color: #000; cursor: pointer; user-select: none; position: relative; z-index: 2; margin-left: -5px;}
+.nav-bar .action-btn { display: flex; align-items: center; justify-content: flex-end; width: 40px; height: 100%; color: #000; cursor: pointer; user-select: none; position: relative; z-index: 2; margin-right: -5px;}
 .nav-bar .title { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 600; font-size: 17px; color: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 60%; text-align: center; z-index: 1; }
 .typing-status { font-size: 11px; color: #666; font-weight: normal; margin-top: 2px; display: none; }
 
@@ -46,8 +46,8 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .list-item .name { font-size: 16px; color: #000; margin-bottom: 4px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .list-item .desc { font-size: 13px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* === 核心新增：我的页面个人名片卡片样式 === */
-.me-profile-card { display: flex; align-items: center; padding: 30px 20px; background: #fff; cursor: pointer; margin-top: 15px; border-top: 1px solid #f0f0f0; border-bottom: 1px solid #f0f0f0; }
+/* === 核心修改：名片卡片取消上边距，与顶栏无缝衔接 === */
+.me-profile-card { display: flex; align-items: center; padding: 30px 20px; background: #fff; cursor: pointer; margin-top: 0; border-bottom: 1px solid #f0f0f0; }
 .me-profile-card:active { background: #ececec; }
 .me-avatar { width: 64px; height: 64px; border-radius: 8px; background: #000; color: white; display: flex; justify-content: center; align-items: center; font-size: 24px; font-weight: bold; margin-right: 15px; flex-shrink: 0; overflow: hidden; }
 .me-avatar img { width: 100%; height: 100%; object-fit: cover; }
