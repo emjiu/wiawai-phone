@@ -66,7 +66,6 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .submit-btn { width: 100%; background: #000; color: white; border: none; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; text-align: center; }
 .chat-btn { width: 100%; background: #333; color: white; border: none; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 5px; }
 .delete-btn { width: 100%; background: #fff; color: #000; border: 1px solid #000; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 5px; text-align: center; }
-
 .avatar-uploader { width: 80px; height: 80px; border-radius: 8px; background: #e5e5e5; display: flex; justify-content: center; align-items: center; cursor: pointer; overflow: hidden; border: 1px dashed #ccc; margin-bottom: 5px; }
 .avatar-uploader img { width: 100%; height: 100%; object-fit: cover; }
 .avatar-uploader span { font-size: 12px; color: #888; }
@@ -122,7 +121,6 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .key.cancel, .key.delete { background: transparent; backdrop-filter: none; box-shadow: none; font-size: 18px; font-weight: 500; }
 .key.cancel:active, .key.delete:active { background: rgba(255,255,255,0.1); }
 
-/* === 核心新增：朋友圈相关样式拓展 === */
 .moments-top-bar { position: absolute; top: 0; left: 0; width: 100%; height: 50px; display: flex; justify-content: space-between; align-items: center; padding: 0 15px; z-index: 10; transition: background 0.3s, border-bottom 0.3s; background: transparent; }
 .moments-top-bar .back-btn, .moments-top-bar .action-btn { width: 40px; height: 100%; display: flex; align-items: center; cursor: pointer; }
 .moments-top-bar .action-btn { justify-content: flex-end; }
@@ -145,33 +143,42 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .moment-tags-container { margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 8px;}
 .moment-tag { color: #576b95; font-size: 12px; }
 .moment-time-action { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; position: relative;}
-.moment-time { font-size: 13px; color: #999; }
-.moment-delete { font-size: 13px; color: #576b95; cursor: pointer; margin-left: 10px; }
+.moment-time { font-size: 13px; color: #999; display: flex; align-items: center; gap: 10px; }
+
+/* === 核心新增：垃圾桶图标样式 === */
+.moment-delete-icon { cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.moment-delete-icon:active svg { stroke: #333; }
+
 .moment-interact-btn { width: 32px; height: 20px; background: #f0f0f0; border-radius: 4px; display: flex; justify-content: center; align-items: center; cursor: pointer; }
 .moment-interact-btn circle { fill: #576b95; }
-
-/* 点赞与评论的暗色交互菜单 */
 .moment-menu { position: absolute; right: 40px; top: -8px; background: #4c5154; border-radius: 4px; display: flex; overflow: hidden; width: 0; opacity: 0; transition: width 0.2s, opacity 0.2s; white-space: nowrap; z-index: 10;}
 .moment-menu.show { width: 140px; opacity: 1; }
 .moment-menu-item { flex: 1; display: flex; justify-content: center; align-items: center; color: white; font-size: 13px; padding: 10px 0; cursor: pointer; gap: 5px; }
 .moment-menu-item:active { background: #333; }
 .moment-menu-divider { width: 1px; background: #3c4043; }
 
-/* 评论区底色框 */
 .moment-comments-area { background: #f7f7f7; border-radius: 4px; padding: 8px 10px; margin-top: 10px; }
 .moment-likes { font-size: 13px; color: #576b95; font-weight: bold; margin-bottom: 5px; word-break: break-all; }
 .moment-likes svg { vertical-align: middle; margin-right: 4px; margin-bottom: 2px;}
-.moment-comment-line { font-size: 14px; color: #000; line-height: 1.4; margin-bottom: 3px; word-break: break-all;}
+
+/* === 核心新增：评论可点击回复 === */
+.moment-comment-line { font-size: 14px; color: #000; line-height: 1.4; margin-bottom: 3px; word-break: break-all; cursor: pointer; }
+.moment-comment-line:active { background: #e5e5e5; }
 .moment-comment-name { color: #576b95; font-weight: bold; }
 
-/* 发表界面专属 */
 .moment-img-uploader { width: 80px; height: 80px; background: #f0f0f0; border-radius: 4px; display: flex; justify-content: center; align-items: center; cursor: pointer; overflow: hidden; font-size: 30px; color: #999; }
 .moment-img-uploader img { width: 100%; height: 100%; object-fit: cover; }
 .moment-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; }
 .moment-row label { flex-shrink: 0; width: 80px; color: #333; font-weight: 500; font-size: 15px;}
 .moment-row input { flex: 1; border: none; text-align: right; outline: none; font-size: 15px; padding: 0; }
-
-/* 悬浮评论输入框 */
 .moment-comment-bar { position: absolute; bottom: 0; left: 0; width: 100%; padding: 10px 15px; background: #f6f6f6; border-top: 1px solid #e5e5e5; display: flex; gap: 10px; z-index: 100; align-items: center;}
 .moment-comment-bar input { flex: 1; height: 36px; border: 1px solid #ddd; border-radius: 4px; padding: 0 10px; font-size: 15px; outline: none; }
 .moment-comment-bar button { background: #07c160; color: white; border: none; border-radius: 4px; padding: 0 15px; height: 36px; font-size: 15px; cursor: pointer; }
+
+/* === 核心新增：优美的垂直滚动列表 (控制台用) === */
+.bot-scroll-list { max-height: 180px; overflow-y: auto; background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 5px 0; }
+.bot-scroll-item { display: flex; align-items: center; padding: 10px 15px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+.bot-scroll-item:last-child { border-bottom: none; }
+.bot-scroll-item:active { background: #f9f9f9; }
+.bot-scroll-item input[type="checkbox"] { margin-right: 12px; width: 18px; height: 18px; accent-color: #07c160; pointer-events: none; }
+.bot-scroll-item-name { font-size: 15px; color: #333; }
