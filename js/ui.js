@@ -1,7 +1,5 @@
 const svgLocked = `<svg width="22" height="30" viewBox="0 0 24 32" fill="white"><path d="M17 12V8C17 5.24 14.76 3 12 3S7 5.24 7 8v4H6C4.9 12 4 12.9 4 14v13C4 28.1 4.9 29 6 29h12c1.1 0 2-.9 2-2V14C20 12.9 19.1 12 18 12h-1ZM9 12V8C9 6.34 10.34 5 12 5S15 6.34 15 8v4H9Z"/></svg>`;
 const svgUnlocked = `<svg width="22" height="30" viewBox="0 0 24 32" fill="white"><path d="M12 3C9.24 3 7 5.24 7 8v4H6C4.9 12 4 12.9 4 14v13C4 28.1 4.9 29 6 29h12c1.1 0 2-.9 2-2V14C20 12.9 19.1 12 18 12H9V8C9 6.34 10.34 5 12 5S15 6.34 15 8h2C17 5.24 14.76 3 12 3Z"/></svg>`;
-
-// 定义两个线条眼睛的 SVG
 const svgEyeClosed = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
 const svgEyeOpen = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
 
@@ -40,7 +38,6 @@ function verifyPasscode() {
       const lockIcon = document.getElementById('lockIcon');
       lockIcon.innerHTML = svgUnlocked;
       lockIcon.firstElementChild.classList.add('unlocked-shake');
-      
       setTimeout(() => {
           document.getElementById('lockScreen').classList.add('unlocked');
           setTimeout(() => { 
@@ -64,18 +61,27 @@ function verifyPasscode() {
   }
 }
 
+// === 核心修改：动态更新设置页面的密码提示 ===
+function updatePasscodeHint() {
+  const hintEl = document.getElementById('currentPasscodeHint');
+  if (hintEl) {
+      let current = localStorage.getItem('lock_passcode') || '0000';
+      hintEl.innerHTML = `当前锁定密码: <strong style="letter-spacing: 2px;">${current}</strong>`;
+  }
+}
+
 function changePasscode() {
   let oldP = document.getElementById('oldPasscode').value;
   let newP = document.getElementById('newPasscode').value;
   let current = localStorage.getItem('lock_passcode') || '0000';
-  if (oldP !== current) return alert('原密码错误！');
+  if (oldP !== current) return alert('原密码验证失败！');
   if (newP.length !== 4 || isNaN(newP)) return alert('新密码必须是4位纯数字！');
   
   localStorage.setItem('lock_passcode', newP);
   alert('锁屏密码修改成功！');
   document.getElementById('oldPasscode').value = '';
   document.getElementById('newPasscode').value = '';
-  document.getElementById('lsPasscodeTitle').innerText = '输入密码';
+  updatePasscodeHint(); // 修改成功后立刻刷新显示
 }
 
 function openView(viewId) {
@@ -91,6 +97,11 @@ function openView(viewId) {
      updateSendButtonState();
   }
   if (viewId === 'worldBookMainView') renderWorldBooks();
+  
+  // 核心修改：进入设置页面时，刷新展示密码
+  if (viewId === 'settingsView') {
+      updatePasscodeHint();
+  }
 }
 
 function switchTab(tabName) {
@@ -117,17 +128,13 @@ function switchTab(tabName) {
   }
 }
 
-// === 核心逻辑：正确切换闭眼/睁眼 SVG ===
 function toggleApiKeyVisibility() {
   const input = document.getElementById('apiKeyInput');
   const eye = document.getElementById('apiKeyEye');
-  
   if (input.type === 'password') {
-    // 密码被隐藏 -> 变成明文 -> 图标变为"睁眼"
     input.type = 'text';
     eye.innerHTML = svgEyeOpen; 
   } else {
-    // 密码是明文 -> 变成隐藏 -> 图标变为"闭眼"
     input.type = 'password';
     eye.innerHTML = svgEyeClosed; 
   }
@@ -142,6 +149,7 @@ function loadSettings() {
     sel.innerHTML = `<option value="${savedModel}">${savedModel}</option>`;
     sel.value = savedModel;
   }
+  updatePasscodeHint();
 }
 
 function saveSettings() {
