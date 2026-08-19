@@ -1,11 +1,13 @@
-function loadTheme() {
+// === 核心修改：改为异步函数，等待字体加载完毕 ===
+async function loadTheme() {
   const savedWallpaper = localStorage.getItem('theme_wallpaper');
   if (savedWallpaper) applyThemeWallpaper(savedWallpaper);
   
   const savedLockWp = localStorage.getItem('theme_lock_wallpaper');
   if (savedLockWp) applyLockWallpaper(savedLockWp);
   
-  loadCustomFontFromDB(); 
+  // 等待 IndexedDB 数据库完成字体的读取
+  await loadCustomFontFromDB(); 
   
   const savedIcons = JSON.parse(localStorage.getItem('theme_icons') || '{}');
   applyThemeIcons(savedIcons);
@@ -168,6 +170,8 @@ async function loadCustomFontFromDB() {
         if (request.result) applyThemeFont(request.result);
         resolve();
       };
+      // 添加容错：即使发生错误也解开阻塞，让屏幕亮起
+      request.onerror = () => resolve(); 
     });
   } catch (err) {
     console.error('无法读取字体数据库', err);
@@ -216,7 +220,6 @@ async function resetThemeFont() {
   document.getElementById('fontInput').value = '';
 }
 
-// 核心修改：使用最安全的齿轮 SVG
 const defaultApps = [
   { 
     id: 'wechat', bg: 'bg-wechat', 
