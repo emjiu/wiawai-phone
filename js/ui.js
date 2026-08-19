@@ -1,3 +1,7 @@
+// iOS 原生的两个 SVG 状态
+const svgLocked = `<svg width="22" height="30" viewBox="0 0 24 32" fill="white"><path d="M17 12V8C17 5.24 14.76 3 12 3S7 5.24 7 8v4H6C4.9 12 4 12.9 4 14v13C4 28.1 4.9 29 6 29h12c1.1 0 2-.9 2-2V14C20 12.9 19.1 12 18 12h-1ZM9 12V8C9 6.34 10.34 5 12 5S15 6.34 15 8v4H9Z"/></svg>`;
+const svgUnlocked = `<svg width="22" height="30" viewBox="0 0 24 32" fill="white"><path d="M12 3C9.24 3 7 5.24 7 8v4H6C4.9 12 4 12.9 4 14v13C4 28.1 4.9 29 6 29h12c1.1 0 2-.9 2-2V14C20 12.9 19.1 12 18 12H9V8C9 6.34 10.34 5 12 5S15 6.34 15 8h2C17 5.24 14.76 3 12 3Z"/></svg>`;
+
 // === 锁屏解锁与密码逻辑 ===
 function inputPasscode(num) {
   if (currentPasscode.length < 4) {
@@ -14,7 +18,6 @@ function deletePasscode() {
   updateDots();
 }
 
-// 点击取消按钮：清空密码，并退出毛玻璃密码界面，回到单纯看时间的界面
 function cancelPasscode() {
   currentPasscode = '';
   updateDots();
@@ -32,10 +35,23 @@ function updateDots() {
 function verifyPasscode() {
   let target = localStorage.getItem('lock_passcode') || '0000';
   if (currentPasscode === target) {
-      document.getElementById('lockIcon').innerText = '🔓';
+      // 密码正确：替换为打开的锁，并播放弹起动画
+      const lockIcon = document.getElementById('lockIcon');
+      lockIcon.innerHTML = svgUnlocked;
+      lockIcon.firstElementChild.classList.add('unlocked-shake');
+      
+      // 等待弹起动画完成（约200ms）后，页面开始上滑
       setTimeout(() => {
           document.getElementById('lockScreen').classList.add('unlocked');
-      }, 200);
+          
+          // 等页面完全上滑出屏幕后，重置锁屏以便下次还能用
+          setTimeout(() => { 
+              lockIcon.innerHTML = svgLocked; 
+              currentPasscode = ''; 
+              updateDots(); 
+              document.getElementById('lockScreen').classList.remove('show-passcode'); 
+          }, 600);
+      }, 250);
   } else {
       const dotsContainer = document.getElementById('lsDots');
       dotsContainer.classList.add('shake');
