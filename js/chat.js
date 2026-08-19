@@ -237,24 +237,29 @@ function renderMessages() {
   historyContainer.scrollTop = historyContainer.scrollHeight;
 }
 
+// === 核心修改：维持输入框激活状态，防止键盘掉落 ===
 function updateSendButtonState() {
   const btn = document.getElementById('sendMsgBtn');
   const input = document.getElementById('msgInput');
+  
   if (isWaitingForAi) {
     btn.innerText = '生成回复';
     input.value = '';
-    input.placeholder = '点击右侧按钮生成AI回复...';
-    input.disabled = true;
+    // 提示用户此时再按一次换行即可生成
+    input.placeholder = '直接点击回车键生成回复...';
+    // 关键：不要设为 true，这样软键盘就不会缩回去
+    input.disabled = false; 
     btn.style.backgroundColor = '#333'; 
   } else {
     btn.innerText = '发送';
-    input.placeholder = '发送消息...';
+    input.placeholder = '输入内容...';
     input.disabled = false;
     btn.style.backgroundColor = '#000'; 
-    
-    if (document.getElementById('chatRoom').classList.contains('active')) {
-        input.focus();
-    }
+  }
+  
+  // 只要处于聊天室界面，就努力保持输入框的焦点
+  if (document.getElementById('chatRoom').classList.contains('active')) {
+      input.focus();
   }
 }
 
@@ -277,6 +282,7 @@ async function sendMessage() {
   if (!currentContactId) return;
 
   if (!isWaitingForAi) {
+    // 阶段1：发送用户的文字
     const input = document.getElementById('msgInput');
     const text = input.value.trim();
     if (!text) return;
@@ -285,12 +291,13 @@ async function sendMessage() {
     contact.history.push({ sender: 'user', text: text });
     saveContacts();
     renderMessages();
-    input.value = '';
     
+    // 切换到等待生成状态
     isWaitingForAi = true;
     updateSendButtonState();
     
   } else {
+    // 阶段2：请求 AI 接口生成回复
     const apiKey = localStorage.getItem('apiKey') || '';
     let apiUrl = localStorage.getItem('apiUrl'); 
     const apiModel = localStorage.getItem('apiModel');
@@ -342,11 +349,15 @@ async function sendMessage() {
     });
 
     const sendBtn = document.getElementById('sendMsgBtn');
+    const inputArea = document.getElementById('msgInput');
+    
+    // 只有在真正请求接口的时候，才完全禁用按钮和输入框
     sendBtn.disabled = true;
+    inputArea.disabled = true; 
     sendBtn.innerText = '生成中...';
     sendBtn.style.backgroundColor = '#999';
     
-    // === 核心修改：生成回复时，将顶部的名字变为“对方正在输入中…” ===
+    // 生成期间：改变顶部名字为“正在输入中”
     const chatTitleEl = document.getElementById('chatRoomTitle');
     chatTitleEl.innerText = '对方正在输入中…';
 
@@ -366,11 +377,14 @@ async function sendMessage() {
     } catch (error) {
       contact.history.push({ sender: 'bot', text: `❌ 出错了: ${error.message}` });
     } finally {
-      // === 请求结束后：名字恢复为角色名 ===
+      // 恢复名字
       chatTitleEl.innerText = contact.name;
       
+      // 恢复状态
       isWaitingForAi = false;
       sendBtn.disabled = false;
+      inputArea.disabled = false; // 解除锁定
+      
       updateSendButtonState();
       saveContacts();
       renderMessages();
@@ -378,13 +392,24 @@ async function sendMessage() {
   }
 }
 
-// === 核心修改：双击换行键触发发送 ===
-document.getElementById('msgInput').addEventListener('input', function(e) {
-  // 如果当前是允许输入状态，且检测到连续输入了两个换行符 \n\n
-  if (!isWaitingForAi && this.value.endsWith('\n\n')) {
-      // 删掉最后那两个换行符
-      this.value = this.value.slice(0, -2);
-      // 触发发送
-      sendMessage();
+// === 核心修改：接管单次回车键 (Enter) 的逻辑 ===
+document.getElementById('msgInput').addEventListener('keydown', function(e) {
+  // 如果按下的是回车键，且没有按住 Shift 键（允许 Shift+Enter 换行），且没有在使用输入法打字
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault(); // 阻止原本的默认换行行为
+    
+    const text = this.value.trim();
+    
+    if (!isWaitingForAi) {
+      // 状态1：准备发消息。必须框里有字才允许发送
+      if (text) {
+          sendMessage();
+      }
+    } else {
+      // 状态2：等待AI回复。此时如果框里没字，按回车直接触发生成
+      if (!text) {
+          sendMessage();
+      }
+    }
   }
 });
