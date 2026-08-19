@@ -11,9 +11,9 @@ function loadTheme() {
   applyThemeIcons(savedIcons);
 }
 
-// === 锁屏背景图加载 ===
+// 锁屏壁纸功能
 function applyLockWallpaper(base64) {
-  const lockBg = document.getElementById('lockBg'); // 靶向到底部的背景层
+  const lockBg = document.getElementById('lockBg');
   const preview = document.getElementById('lockWpPreview');
   const placeholder = document.getElementById('lockWpPlaceholder');
   if (base64) {
@@ -43,7 +43,6 @@ function uploadLockWallpaper(event) {
       canvas.width = width; canvas.height = height;
       ctx.drawImage(img, 0, 0, width, height);
       const base64 = canvas.toDataURL('image/jpeg', 0.6); 
-      
       try {
         localStorage.setItem('theme_lock_wallpaper', base64);
         applyLockWallpaper(base64);
@@ -62,6 +61,7 @@ function resetLockWallpaper() {
   applyLockWallpaper(null);
 }
 
+// 桌面壁纸功能
 function applyThemeWallpaper(base64) {
   const desktop = document.getElementById('desktop');
   const preview = document.getElementById('wallpaperPreview');
@@ -93,7 +93,6 @@ function uploadThemeWallpaper(event) {
       canvas.width = width; canvas.height = height;
       ctx.drawImage(img, 0, 0, width, height);
       const base64 = canvas.toDataURL('image/jpeg', 0.6); 
-      
       try {
         localStorage.setItem('theme_wallpaper', base64);
         applyThemeWallpaper(base64);
@@ -137,12 +136,10 @@ function applyThemeFont(fontBlob) {
     styleEl.id = 'customFontStyle';
     document.head.appendChild(styleEl);
   }
-  
   if (currentFontUrl) {
     URL.revokeObjectURL(currentFontUrl);
     currentFontUrl = null;
   }
-
   if (fontBlob) {
     currentFontUrl = URL.createObjectURL(fontBlob);
     styleEl.innerHTML = `
@@ -174,7 +171,6 @@ async function loadCustomFontFromDB() {
 async function uploadThemeFont(event) {
   const file = event.target.files[0];
   if (!file) return;
-
   try {
     document.getElementById('fontInput').disabled = true;
     const db = await openDB();
@@ -185,7 +181,6 @@ async function uploadThemeFont(event) {
       request.onsuccess = () => resolve();
       request.onerror = () => reject(tx.error);
     });
-
     applyThemeFont(file);
     alert('字体更换成功！(支持大文件)');
   } catch (err) {
@@ -206,16 +201,28 @@ async function resetThemeFont() {
       request.onsuccess = () => resolve();
     });
   } catch (err) {}
-  
   applyThemeFont(null);
   document.getElementById('fontInput').value = '';
 }
 
+// === 核心修改：使用 SVG 替代 Emoji 作为默认图标 ===
 const defaultApps = [
-  { id: 'wechat', emoji: '💬', bg: 'bg-wechat' },
-  { id: 'worldbook', emoji: '📖', bg: 'bg-worldbook' },
-  { id: 'theme', emoji: '🎨', bg: 'bg-theme' },
-  { id: 'settings', emoji: '⚙️', bg: 'bg-settings' }
+  { 
+    id: 'wechat', bg: 'bg-wechat', 
+    svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>` 
+  },
+  { 
+    id: 'worldbook', bg: 'bg-worldbook', 
+    svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>` 
+  },
+  { 
+    id: 'theme', bg: 'bg-theme', 
+    svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="white"/><circle cx="17.5" cy="10.5" r=".5" fill="white"/><circle cx="8.5" cy="7.5" r=".5" fill="white"/><circle cx="6.5" cy="12.5" r=".5" fill="white"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>` 
+  },
+  { 
+    id: 'settings', bg: 'bg-settings', 
+    svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>` 
+  }
 ];
 
 function applyThemeIcons(iconsObj) {
@@ -228,8 +235,9 @@ function applyThemeIcons(iconsObj) {
       if(deskIcon) { deskIcon.innerHTML = imgHtml; deskIcon.style.background = 'transparent'; }
       if(editIcon) { editIcon.innerHTML = imgHtml; editIcon.style.background = 'transparent'; }
     } else {
-      if(deskIcon) { deskIcon.innerHTML = app.emoji; deskIcon.style.background = ''; deskIcon.className = `icon ${app.bg}`; }
-      if(editIcon) { editIcon.innerHTML = app.emoji; editIcon.style.background = ''; editIcon.className = `icon-preview ${app.bg}`; }
+      // 没设置自定义图片时，渲染白线 SVG
+      if(deskIcon) { deskIcon.innerHTML = app.svg; deskIcon.style.background = ''; deskIcon.className = `icon ${app.bg}`; }
+      if(editIcon) { editIcon.innerHTML = app.svg; editIcon.style.background = ''; editIcon.className = `icon-preview ${app.bg}`; }
     }
   });
 }
@@ -246,7 +254,6 @@ function uploadThemeIcon(appId, event) {
       canvas.width = 120; canvas.height = 120; 
       ctx.drawImage(img, 0, 0, 120, 120);
       const base64 = canvas.toDataURL('image/png', 0.9);
-      
       let icons = JSON.parse(localStorage.getItem('theme_icons') || '{}');
       icons[appId] = base64;
       try {
