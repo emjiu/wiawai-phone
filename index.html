@@ -13,15 +13,18 @@
 <body>
 
 <div id="app">
-  <!-- === 锁屏界面 (层级最高) === -->
+  <!-- === 锁屏界面 === -->
   <div id="lockScreen" class="lock-screen-overlay">
-    <!-- 背景层：用于上滑时变模糊 -->
     <div id="lockBg" class="lock-bg"></div> 
     
-    <!-- 初始层：时间 和 上滑提示 -->
     <div id="lockMain" class="lock-content-main">
       <div class="lock-top">
-        <div id="lockIcon">🔒</div>
+        <!-- 核心修改：使用 SVG 画出 iOS 风格的白锁 -->
+        <div id="lockIcon">
+          <svg width="22" height="30" viewBox="0 0 24 32" fill="white">
+            <path d="M17 12V8C17 5.24 14.76 3 12 3S7 5.24 7 8v4H6C4.9 12 4 12.9 4 14v13C4 28.1 4.9 29 6 29h12c1.1 0 2-.9 2-2V14C20 12.9 19.1 12 18 12h-1ZM9 12V8C9 6.34 10.34 5 12 5S15 6.34 15 8v4H9Z"/>
+          </svg>
+        </div>
         <div class="lock-time" id="lsTime">00:00</div>
         <div class="lock-date" id="lsDate">1月1日 星期一</div>
       </div>
@@ -31,7 +34,7 @@
       </div>
     </div>
 
-    <!-- 密码层：上滑后出现 -->
+    <!-- 密码层 -->
     <div id="lockPasscode" class="lock-content-passcode">
       <div class="passcode-title" id="lsPasscodeTitle">输入密码 (初始:0000)</div>
       <div class="passcode-dots" id="lsDots">
@@ -82,7 +85,6 @@
       <div style="opacity: 0;">空</div>
     </div>
     <div class="form-container" style="overflow-y: auto;">
-      <!-- 锁屏壁纸设置 -->
       <div class="form-group">
         <label style="font-weight: bold; color: #000;">🔒 锁屏壁纸</label>
         <div style="display: flex; gap: 15px; align-items: flex-end;">
@@ -96,7 +98,6 @@
       </div>
       <hr style="border:0; border-top:1px dashed #ccc;">
 
-      <!-- 桌面壁纸设置 -->
       <div class="form-group">
         <label style="font-weight: bold; color: #000;">🎨 桌面壁纸</label>
         <div style="display: flex; gap: 15px; align-items: flex-end;">
@@ -110,7 +111,6 @@
       </div>
       <hr style="border:0; border-top:1px dashed #ccc;">
       
-      <!-- 字体设置 -->
       <div class="form-group">
         <label style="font-weight: bold; color: #000;">🔤 全局字体</label>
         <input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" onchange="uploadThemeFont(event)" style="font-size: 14px;">
@@ -119,7 +119,6 @@
       </div>
       <hr style="border:0; border-top:1px dashed #ccc;">
       
-      <!-- 图标设置 -->
       <div class="form-group">
         <label style="font-weight: bold; color: #000;">📱 自定义应用图标</label>
         <div style="font-size:12px; color:#888; margin-bottom: 8px;">点击下方图标即可替换图片：</div>
@@ -212,7 +211,7 @@
     </div>
   </div>
 
-  <!-- 世界书及其他设置...省略重复无修改代码，保持之前的即可 -->
+  <!-- 世界书及其他设置 -->
   <div id="worldBookMainView" class="view"><div class="nav-bar"><div class="back-btn" onclick="openView('desktop')">＜ 桌面</div><div class="title">世界书</div><div class="action-btn" onclick="openWorldBookForm()">＋添加</div></div><div class="tab-content" id="wbListContainer"></div></div>
   <div id="worldBookFormView" class="view"><div class="nav-bar"><div class="back-btn" onclick="openView('worldBookMainView')">取消</div><div class="title" id="wbFormTitle">添加词条</div><div class="action-btn" style="opacity: 0;">空</div></div><div class="form-container"><div class="form-group"><label>作用范围 (挂载给指定 AI)</label><select id="formWbBindContact"></select></div><div class="form-group"><label>触发方式</label><select id="formWbTriggerMode" onchange="toggleWbTriggerMode()"><option value="keyword">关键词触发</option><option value="always">一直激活</option></select></div><div class="form-group" id="wbKeywordGroup"><label>触发关键词</label><input type="text" id="formWbKeywords" placeholder="例: 魔法,魔杖"></div><div class="form-group"><label>插入内容</label><textarea id="formWbContent" placeholder="设定细节..."></textarea></div><div class="form-group"><label>注入位置</label><select id="formWbPosition"><option value="system_before">系统提示词 前</option><option value="system_after" selected>系统提示词 后</option><option value="user_before">用户最后一条消息 前</option><option value="user_after">用户最后一条消息 后</option></select></div><button class="submit-btn" onclick="saveWorldBook()">保存词条</button><button class="delete-btn" onclick="deleteWorldBook()" id="deleteWbBtn" style="display: none;">删除词条</button></div></div>
   <div id="chatRoom" class="view"><div class="nav-bar"><div class="back-btn" onclick="openView('wechatView')">＜ 返回</div><div class="title"><span id="chatRoomTitle">聊天</span><span id="typingStatus" class="typing-status">正在输入...</span></div><div style="width: 50px;"></div></div><div class="chat-history" id="chatHistory"></div><div class="chat-input-area"><textarea id="msgInput" rows="1" placeholder="发送消息..."></textarea><button class="send-btn" id="sendMsgBtn" onclick="sendMessage()">发送</button></div></div>
@@ -236,8 +235,6 @@
       <div class="form-group"><label>选择对话模型</label><div style="display: flex; gap: 8px;"><select id="apiModelInput" style="flex: 1;"><option value="">请先点击右侧获取列表</option></select><button onclick="fetchModels()" style="background: #007aff; color: white; border: none; border-radius: 6px; padding: 0 12px; cursor: pointer; white-space: nowrap;">获取列表</button></div></div>
       <div id="statusInfo" style="font-size: 13px; color: #666; line-height: 1.4; text-align: center; padding: 8px; border-radius: 4px; background: #f0f0f0; display: none;"></div>
       <button class="submit-btn" onclick="saveSettings()" style="margin-top: 10px;">✅ 保存系统配置</button>
-      
-      <!-- 修改锁屏密码 -->
       <hr style="border:0; border-top:1px dashed #ccc; margin: 5px 0;">
       <div class="form-group">
         <label>🔒 锁屏密码设置</label>
