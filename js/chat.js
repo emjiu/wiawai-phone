@@ -203,8 +203,7 @@ function openChatRoom(contactId) {
   isWaitingForAi = false;
   updateSendButtonState();
   const contact = contacts.find(c => c.id === contactId);
-  document.getElementById('chatRoomTitle').innerText = contact.name;
-  document.getElementById('typingStatus').style.display = 'none';
+  document.getElementById('chatRoomTitle').innerText = contact.name; 
   renderMessages();
   openView('chatRoom');
 }
@@ -246,17 +245,32 @@ function updateSendButtonState() {
     input.value = '';
     input.placeholder = '点击右侧按钮生成AI回复...';
     input.disabled = true;
-    btn.style.backgroundColor = '#007aff';
+    btn.style.backgroundColor = '#333'; 
   } else {
     btn.innerText = '发送';
     input.placeholder = '发送消息...';
     input.disabled = false;
-    btn.style.backgroundColor = '#07c160';
+    btn.style.backgroundColor = '#000'; 
     
     if (document.getElementById('chatRoom').classList.contains('active')) {
         input.focus();
     }
   }
+}
+
+function extractWorldBookInjects(textContext, contactId) {
+    let injections = { system_before: [], system_after: [], user_before: [], user_after: [] };
+    
+    worldBooks.forEach(wb => {
+        if (wb.bindContactId && wb.bindContactId !== 'all' && wb.bindContactId !== contactId) return; 
+        
+        let triggered = false;
+        if (wb.triggerMode === 'always') triggered = true;
+        else if (wb.keywords && wb.keywords.length > 0) triggered = wb.keywords.some(kw => textContext.includes(kw));
+        
+        if (triggered && injections[wb.position]) injections[wb.position].push(wb.content);
+    });
+    return injections;
 }
 
 async function sendMessage() {
@@ -327,11 +341,14 @@ async function sendMessage() {
       messagesPayload.push({ role: msgRole, content: msgContent });
     });
 
-    document.getElementById('typingStatus').style.display = 'block';
     const sendBtn = document.getElementById('sendMsgBtn');
     sendBtn.disabled = true;
     sendBtn.innerText = '生成中...';
     sendBtn.style.backgroundColor = '#999';
+    
+    // === 核心修改：生成回复时，将顶部的名字变为“对方正在输入中…” ===
+    const chatTitleEl = document.getElementById('chatRoomTitle');
+    chatTitleEl.innerText = '对方正在输入中…';
 
     try {
       const response = await fetch(apiUrl, {
@@ -349,7 +366,9 @@ async function sendMessage() {
     } catch (error) {
       contact.history.push({ sender: 'bot', text: `❌ 出错了: ${error.message}` });
     } finally {
-      document.getElementById('typingStatus').style.display = 'none';
+      // === 请求结束后：名字恢复为角色名 ===
+      chatTitleEl.innerText = contact.name;
+      
       isWaitingForAi = false;
       sendBtn.disabled = false;
       updateSendButtonState();
@@ -359,9 +378,13 @@ async function sendMessage() {
   }
 }
 
-document.getElementById('msgInput').addEventListener('keypress', function(e) {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    if (!isWaitingForAi) sendMessage();
+// === 核心修改：双击换行键触发发送 ===
+document.getElementById('msgInput').addEventListener('input', function(e) {
+  // 如果当前是允许输入状态，且检测到连续输入了两个换行符 \n\n
+  if (!isWaitingForAi && this.value.endsWith('\n\n')) {
+      // 删掉最后那两个换行符
+      this.value = this.value.slice(0, -2);
+      // 触发发送
+      sendMessage();
   }
 });
