@@ -16,13 +16,11 @@ function updateMyProfileDisplay() {
   const sigDisplay = document.getElementById('meSigDisplay');
   const avatarDisplay = document.getElementById('meAvatarDisplay');
   
-  // 同步更新朋友圈封面的名字和头像
   const mName = document.getElementById('momentsNameDisplay');
   const mAvatar = document.getElementById('momentsAvatarDisplay');
 
   if(nameDisplay) nameDisplay.innerText = myProfile.name || '我';
   if(mName) mName.innerText = myProfile.name || '我';
-  
   if(idDisplay) idDisplay.innerText = `微信号: ${myProfile.wechatId || '未设置'}`;
   if(sigDisplay) sigDisplay.innerText = myProfile.signature || '个性签名...';
   
@@ -102,7 +100,7 @@ function saveMyProfile() {
   updateMyProfileDisplay();
   
   if (currentContactId) renderMessages();
-  renderMomentsFeed(); // 刷新朋友圈里的头像
+  renderMomentsFeed(); 
   openView('wechatView');
 }
 
@@ -178,6 +176,10 @@ function changePasscode() {
 
 function openView(viewId) {
   if (document.activeElement) document.activeElement.blur();
+  
+  // 如果不是朋友圈主页，就把输入评论框隐藏掉
+  if (viewId !== 'momentsView') document.getElementById('momentCommentBar').style.display = 'none';
+
   window.scrollTo(0, 0); document.body.scrollTop = 0;
   document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
   document.getElementById(viewId).classList.add('active');
