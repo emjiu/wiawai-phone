@@ -1,4 +1,5 @@
 // === 联系人和聊天管理 ===
+
 function loadContacts() {
   const data = localStorage.getItem('wechat_contacts');
   if (data) {
@@ -48,7 +49,9 @@ function openSelectContactView() {
     
     const info = document.createElement('div');
     info.className = 'info';
-    info.innerHTML = `<div class="name">${c.name}</div><div class="desc">${c.persona}</div>`;
+    // 核心修改：选择列表显示备注名（如有）
+    const displayName = c.remark || c.name;
+    info.innerHTML = `<div class="name">${displayName}</div><div class="desc">${c.persona}</div>`;
     
     item.appendChild(avatar);
     item.appendChild(info);
@@ -190,7 +193,10 @@ function renderContacts() {
     else avatar.innerText = c.name.charAt(0);
     const info = document.createElement('div');
     info.className = 'info';
-    info.innerHTML = `<div class="name">${c.name}</div><div class="desc">${c.persona}</div>`;
+    
+    // 核心修改：联系人列表优先展示备注名
+    const displayName = c.remark || c.name;
+    info.innerHTML = `<div class="name">${displayName}</div><div class="desc">${c.persona}</div>`;
     item.appendChild(avatar);
     item.appendChild(info);
     container.appendChild(item);
@@ -220,11 +226,39 @@ function renderChats() {
     if (c.history.length > 0) lastMsg = c.history[c.history.length - 1].text;
     const info = document.createElement('div');
     info.className = 'info';
-    info.innerHTML = `<div class="name">${c.name}</div><div class="desc">${lastMsg}</div>`;
+    
+    // 核心修改：聊天列表优先展示备注名
+    const displayName = c.remark || c.name;
+    info.innerHTML = `<div class="name">${displayName}</div><div class="desc">${lastMsg}</div>`;
     item.appendChild(avatar);
     item.appendChild(info);
     container.appendChild(item);
   });
+}
+
+// === 核心新增：打开单个 AI 聊天设置页面 ===
+function openChatSettingsView() {
+    const contact = contacts.find(c => c.id === currentContactId);
+    if (!contact) return;
+    document.getElementById('chatRemarkInput').value = contact.remark || '';
+    document.getElementById('chatMemoryTurnsInput').value = contact.memoryTurns || 20;
+    openView('chatSettingsView');
+}
+
+// === 核心新增：保存设置（备注名与记忆轮数） ===
+function saveChatSettings() {
+    const contact = contacts.find(c => c.id === currentContactId);
+    if (!contact) return;
+    
+    contact.remark = document.getElementById('chatRemarkInput').value.trim();
+    contact.memoryTurns = parseInt(document.getElementById('chatMemoryTurnsInput').value) || 20;
+    
+    saveContacts();
+    
+    document.getElementById('chatRoomTitle').innerText = contact.remark || contact.name;
+    renderChats(); 
+    renderContacts(); 
+    openView('chatRoom');
 }
 
 function openChatRoom(contactId) {
@@ -235,7 +269,8 @@ function openChatRoom(contactId) {
   updateSendButtonState();
   
   const contact = contacts.find(c => c.id === contactId);
-  document.getElementById('chatRoomTitle').innerText = contact.name; 
+  // 核心修改：聊天顶部标题显示为备注名
+  document.getElementById('chatRoomTitle').innerText = contact.remark || contact.name; 
   renderMessages();
   openView('chatRoom');
 }
@@ -244,6 +279,7 @@ function renderMessages() {
   const historyContainer = document.getElementById('chatHistory');
   historyContainer.innerHTML = '';
   const contact = contacts.find(c => c.id === currentContactId);
+  const displayName = contact.remark || contact.name;
 
   contact.history.forEach(msg => {
     const msgDiv = document.createElement('div');
@@ -262,7 +298,7 @@ function renderMessages() {
       if (contact.avatar) {
           avatarDiv.innerHTML = `<img src="${contact.avatar}" style="width:100%;height:100%;object-fit:cover;">`;
       } else {
-          avatarDiv.innerText = contact.name.charAt(0);
+          avatarDiv.innerText = displayName.charAt(0);
       }
     }
 
@@ -326,7 +362,6 @@ function extractWorldBookInjects(textContext, contactId) {
     return injections;
 }
 
-// === 发送消息与大模型交互 ===
 async function sendMessage() {
   if (!currentContactId || isWaitingForAi) return;
 
@@ -367,7 +402,6 @@ async function sendMessage() {
   let injections = extractWorldBookInjects(lastUserMsg, currentContactId);
   const messagesPayload = [];
   
-  // === 核心强化 1：超级洗脑的 System Prompt ===
   let myName = myProfile.name || "我";
   let systemContent = `【核心系统指令】\n你现在正在进行一场深度的微信聊天角色扮演。请彻底忘掉你是一个AI、语言模型或虚拟助理。\n你现在的身份是：${contact.name}。\n和你聊天的好友名字是：${myName}。\n\n【你的具体人设】\n`;
   
@@ -379,14 +413,15 @@ async function sendMessage() {
   
   messagesPayload.push({ role: "system", content: systemContent });
 
-  // === 核心强化 2：大幅增加记忆上下文数量（提取最近40条，即20轮对话） ===
-  const recentHistory = contact.history.slice(-40);
+  // === 核心修改：动态截取记忆轮数 ===
+  const turns = contact.memoryTurns || 20; // 默认读取20轮
+  const maxHistoryLength = turns * 2; // 一轮等于两句话(我一句你一句)
+  const recentHistory = contact.history.slice(-maxHistoryLength);
   
   recentHistory.forEach((m, index) => {
     let msgRole = m.sender === 'user' ? 'user' : 'assistant';
     let msgContent = m.text;
     
-    // 如果是最后一条消息，附加上世界书中的相关背景细节
     if (index === recentHistory.length - 1 && msgRole === 'user') {
         let finalUserText = "";
         if (injections.user_before.length > 0) finalUserText += injections.user_before.join("\n") + "\n\n";
@@ -412,7 +447,7 @@ async function sendMessage() {
     const response = await fetch(apiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-      body: JSON.stringify({ model: apiModel, messages: messagesPayload, temperature: 0.85 }) // 略微调高温度，让回复更有灵性
+      body: JSON.stringify({ model: apiModel, messages: messagesPayload, temperature: 0.85 }) 
     });
 
     const data = await response.json();
@@ -444,7 +479,7 @@ async function sendMessage() {
     saveContacts();
     renderMessages();
   } finally {
-    chatTitleEl.innerText = contact.name;
+    chatTitleEl.innerText = contact.remark || contact.name;
     isWaitingForAi = false;
     sendBtn.disabled = false;
     inputArea.disabled = false; 
