@@ -7,54 +7,51 @@ let tempAvatarBase64 = '';
 let isWaitingForAi = false;
 let currentPasscode = ''; 
 
-// === 核心修改：等待异步文件加载完再点亮屏幕 ===
+// === 核心新增：存储你自己的个人信息 ===
+let myProfile = {
+  name: '我',
+  wechatId: '未设置',
+  signature: '这个人很懒，什么都没写...',
+  avatar: ''
+};
+let tempMyAvatarBase64 = ''; // 修改自己头像时的临时变量
+
 document.addEventListener('DOMContentLoaded', async () => {
-  // 1. 马上计算时间并渲染，以免时间区域空白
   initLockScreen();
-  
-  // 2. 加载基础数据
   loadSettings();
   loadContacts();
   loadWorldBooks();
+  
+  // === 核心新增：启动时读取自己的名片数据 ===
+  loadMyProfile();
+  
   renderContacts();
   renderChats();
   renderWorldBooks();
-  
-  // 3. 等待大文件（如字体）从本地数据库读取并渲染完成
   await loadTheme(); 
-  
-  // 4. 一切准备就绪，像手机开机一样淡入显示页面
   document.getElementById('app').style.opacity = '1';
 });
 
 function initLockScreen() {
   updateClock();
   setInterval(updateClock, 1000);
-  
   let savedPasscode = localStorage.getItem('lock_passcode');
-  if (savedPasscode) {
-      document.getElementById('lsPasscodeTitle').innerText = '输入密码';
-  }
+  if (savedPasscode) document.getElementById('lsPasscodeTitle').innerText = '输入密码';
 
   const lockScreen = document.getElementById('lockScreen');
-  let startY = 0;
-  let isDragging = false;
+  let startY = 0, isDragging = false;
 
   lockScreen.addEventListener('touchstart', (e) => {
     if (lockScreen.classList.contains('show-passcode')) return;
     startY = e.touches[0].clientY;
     isDragging = true;
   });
-
   lockScreen.addEventListener('touchend', (e) => {
     if (!isDragging) return;
     isDragging = false;
     let endY = e.changedTouches[0].clientY;
-    if (startY - endY > 50) {
-        showPasscodeInput();
-    }
+    if (startY - endY > 50) showPasscodeInput();
   });
-
   document.getElementById('lockHintBtn').addEventListener('click', showPasscodeInput);
 }
 
