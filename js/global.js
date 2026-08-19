@@ -20,7 +20,7 @@ let aiMomentsConfig = {
     blockedCommenters: [] 
 };
 
-// === 核心修改：双重 requestAnimationFrame 确保所有图片渲染上屏后再显示页面 ===
+// === 核心修改：提速开机动画 ===
 document.addEventListener('DOMContentLoaded', async () => {
   initLockScreen();
   loadSettings();
@@ -35,26 +35,21 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderChats();
   renderWorldBooks();
   
-  // 等待字体和壁纸从 IndexedDB 异步加载
   await loadTheme(); 
   
-  // 使用 requestAnimationFrame 等待浏览器完成前一帧的重绘
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-        const app = document.getElementById('app');
-        const bootScreen = document.getElementById('bootBlackScreen');
-        
-        // 瞬间让页面变为不透明（内容已经准备好）
-        app.style.opacity = '1';
-        
-        // 让顶层的纯黑遮罩开始平滑淡出，就像点亮屏幕
-        if(bootScreen) {
-          bootScreen.style.opacity = '0';
-          // 动画结束后，把遮罩从页面中彻底移除，防止影响点击
-          setTimeout(() => { bootScreen.style.display = 'none'; }, 600);
-        }
-    });
-  });
+  // 给浏览器一丁点渲染时间 (50ms)，然后瞬间淡出纯黑幕布
+  setTimeout(() => {
+    const app = document.getElementById('app');
+    const bootScreen = document.getElementById('bootBlackScreen');
+    
+    app.style.opacity = '1';
+    
+    if(bootScreen) {
+      bootScreen.style.opacity = '0';
+      // 0.25秒动画走完后移除
+      setTimeout(() => { bootScreen.style.display = 'none'; }, 250);
+    }
+  }, 50);
   
   setInterval(aiMomentsCronJob, 20000); 
 });
