@@ -95,9 +95,10 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 }
 .lock-screen-overlay.unlocked { transform: translateY(-100%); }
 
+/* === 核心修改：锁屏背景与桌面保持同款渐变色 === */
 .lock-bg {
   position: absolute; top: -5%; left: -5%; width: 110%; height: 110%;
-  background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+  background: linear-gradient(135deg, #2c3e50 0%, #000000 100%);
   background-size: cover !important; background-position: center !important;
   z-index: 1; transition: filter 0.4s ease, transform 0.4s ease;
 }
@@ -116,7 +117,7 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 
 .lock-top { margin-top: 12vh; display: flex; flex-direction: column; align-items: center; color: white; text-shadow: 0 1px 4px rgba(0,0,0,0.3); }
 
-/* 彻底取消锁的毛玻璃框，变回纯粹图标 */
+/* SVG 小锁 */
 #lockIcon { margin-bottom: 8px; display: flex; justify-content: center; align-items: center; }
 #lockIcon svg { transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
 .unlocked-shake { transform: scale(1.15) translateY(-3px); }
