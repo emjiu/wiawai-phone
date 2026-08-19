@@ -202,6 +202,9 @@ function buildSingleMomentHTML(m) {
     if (m.location) tagsHtml += `<span class="moment-tag">📍 ${m.location}</span>`;
     if (m.mentions && m.mentions.length > 0) tagsHtml += `<span class="moment-tag">@ ${m.mentions.join(',')}</span>`;
     
+    // === 核心修改：去除红色的纯文字提示，全部转移到图标上 ===
+    // (原本这行判断 if (m.blocks && m.blocks.length > 0) ... 被删除了)
+
     let likesHtml = '';
     if (m.likes && m.likes.length > 0) {
         likesHtml = `<div class="moment-likes"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg> <span>${m.likes.join(', ')}</span></div>`;
@@ -220,19 +223,22 @@ function buildSingleMomentHTML(m) {
         interactAreaHtml = `<div class="moment-comments-area">${likesHtml}${commentsHtml}</div>`;
     }
     
+    // === 核心修改：控制底部操作区的图标排列顺序 ===
     let deleteHtml = '';
-    if (m.senderId === 'me') {
-        deleteHtml = `<span class="moment-delete-icon" onclick="deleteMoment(${m.id})">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#576b95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                      </span>`;
-    }
-
-    // === 核心新增：加入动态的分组可见 SVG 标记 ===
     let blockIconHtml = '';
+    
+    // 如果设置了屏蔽可见性，渲染灰蓝色的双人图标
     if (m.blocks && m.blocks.length > 0) {
         blockIconHtml = `<span class="moment-block-icon" title="屏蔽了: ${m.blocks.join(',')}">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                          </span>`;
+    }
+    
+    // 如果是自己发的朋友圈，渲染垃圾桶
+    if (m.senderId === 'me') {
+        deleteHtml = `<span class="moment-delete-icon" onclick="deleteMoment(${m.id})">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#576b95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                      </span>`;
     }
 
     return `
@@ -245,7 +251,11 @@ function buildSingleMomentHTML(m) {
             ${tagsHtml ? `<div class="moment-tags-container">${tagsHtml}</div>` : ''}
             
             <div class="moment-time-action">
-              <div class="moment-time">${getTimeAgo(m.time)} ${deleteHtml} ${blockIconHtml}</div>
+              <div class="moment-time">
+                  ${getTimeAgo(m.time)} 
+                  ${blockIconHtml}
+                  ${deleteHtml}
+              </div>
               <div class="moment-interact-btn" onclick="toggleMomentMenu(${m.id})">
                  <svg width="16" height="16" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2"></circle><circle cx="18" cy="12" r="2"></circle></svg>
               </div>
@@ -459,8 +469,6 @@ async function aiMomentsCronJob() {
             if (validBots.length > 0) {
                 const botId = validBots[Math.floor(Math.random() * validBots.length)];
                 const bot = contacts.find(c => c.id === botId);
-                
-                // 核心修改：如果是由于设置了不给谁看，那么那个人绝对不会来点赞评论
                 if (bot && (!m.blocks || !m.blocks.includes(bot.name))) {
                     triggerAiInteraction(apiUrl, apiKey, apiModel, bot, m, "post", null);
                 }
