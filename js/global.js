@@ -7,23 +7,23 @@ let tempAvatarBase64 = '';
 let isWaitingForAi = false;
 let currentPasscode = ''; 
 
-// === 核心新增：存储你自己的个人信息 ===
-let myProfile = {
-  name: '我',
-  wechatId: '未设置',
-  signature: '这个人很懒，什么都没写...',
-  avatar: ''
-};
-let tempMyAvatarBase64 = ''; // 修改自己头像时的临时变量
+let myProfile = { name: '我', wechatId: '未设置', signature: '这个人很懒，什么都没写...', avatar: '' };
+let tempMyAvatarBase64 = ''; 
+
+// === 核心新增：朋友圈的全局变量 ===
+let momentsData = [];
+let momentsCoverBase64 = '';
+let tempMomentImgBase64 = '';
 
 document.addEventListener('DOMContentLoaded', async () => {
   initLockScreen();
   loadSettings();
   loadContacts();
   loadWorldBooks();
-  
-  // === 核心新增：启动时读取自己的名片数据 ===
   loadMyProfile();
+  
+  // 初始化加载朋友圈数据
+  loadMoments();
   
   renderContacts();
   renderChats();
@@ -55,9 +55,7 @@ function initLockScreen() {
   document.getElementById('lockHintBtn').addEventListener('click', showPasscodeInput);
 }
 
-function showPasscodeInput() {
-  document.getElementById('lockScreen').classList.add('show-passcode');
-}
+function showPasscodeInput() { document.getElementById('lockScreen').classList.add('show-passcode'); }
 
 function updateClock() {
   const now = new Date();
