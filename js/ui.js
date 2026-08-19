@@ -1,6 +1,10 @@
 const svgLocked = `<svg width="22" height="30" viewBox="0 0 24 32" fill="white"><path d="M17 12V8C17 5.24 14.76 3 12 3S7 5.24 7 8v4H6C4.9 12 4 12.9 4 14v13C4 28.1 4.9 29 6 29h12c1.1 0 2-.9 2-2V14C20 12.9 19.1 12 18 12h-1ZM9 12V8C9 6.34 10.34 5 12 5S15 6.34 15 8v4H9Z"/></svg>`;
 const svgUnlocked = `<svg width="22" height="30" viewBox="0 0 24 32" fill="white"><path d="M12 3C9.24 3 7 5.24 7 8v4H6C4.9 12 4 12.9 4 14v13C4 28.1 4.9 29 6 29h12c1.1 0 2-.9 2-2V14C20 12.9 19.1 12 18 12H9V8C9 6.34 10.34 5 12 5S15 6.34 15 8h2C17 5.24 14.76 3 12 3Z"/></svg>`;
 
+// 定义两个线条眼睛的 SVG
+const svgEyeOpen = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const svgEyeClosed = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
 function inputPasscode(num) {
   if (currentPasscode.length < 4) {
       currentPasscode += num;
@@ -118,10 +122,10 @@ function toggleApiKeyVisibility() {
   const eye = document.getElementById('apiKeyEye');
   if (input.type === 'password') {
     input.type = 'text';
-    eye.innerText = '🙈'; 
+    eye.innerHTML = svgEyeClosed; // 使用闭眼 SVG
   } else {
     input.type = 'password';
-    eye.innerText = '👁️'; 
+    eye.innerHTML = svgEyeOpen; // 使用睁眼 SVG
   }
 }
 
@@ -161,7 +165,7 @@ async function fetchModels() {
 
   const selectEl = document.getElementById('apiModelInput');
   selectEl.innerHTML = '<option value="">正在获取...</option>';
-  showStatus('⏳ 正在向接口请求...', '#555'); // 黑白灰阶化
+  showStatus('⏳ 正在向接口请求...', '#555'); 
 
   let models = [];
   try {
@@ -193,7 +197,7 @@ async function fetchModels() {
     }
 
     if (models.length > 0) {
-      showStatus(`✅ 成功获取 ${models.length} 个模型！`, '#000'); // 黑白灰阶化
+      showStatus(`✅ 成功获取 ${models.length} 个模型！`, '#000'); 
       selectEl.innerHTML = '';
       models.forEach(m => {
         const opt = document.createElement('option');
@@ -221,12 +225,12 @@ function updateSendButtonState() {
     input.value = '';
     input.placeholder = '点击右侧按钮生成AI回复...';
     input.disabled = true;
-    btn.style.backgroundColor = '#333'; // 黑白灰阶化
+    btn.style.backgroundColor = '#333'; 
   } else {
     btn.innerText = '发送';
     input.placeholder = '发送消息...';
     input.disabled = false;
-    btn.style.backgroundColor = '#000'; // 黑白灰阶化
+    btn.style.backgroundColor = '#000'; 
     
     if (document.getElementById('chatRoom').classList.contains('active')) {
         input.focus();
