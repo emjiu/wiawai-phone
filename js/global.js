@@ -14,10 +14,8 @@ let momentsData = [];
 let momentsCoverBase64 = '';
 let tempMomentImgBase64 = '';
 
-// === 核心修改：新增禁止评论名单 blockedCommenters ===
 let aiMomentsConfig = {
     interval: 60, 
-    replyDelay: 5, 
     allowedBots: [], 
     blockedCommenters: [] 
 };
