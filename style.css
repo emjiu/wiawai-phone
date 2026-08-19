@@ -63,9 +63,11 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .form-group label { display: block; font-size: 14px; color: #333; margin-bottom: 6px; font-weight: 600; }
 .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 16px; outline: none; background: #fff; }
 .form-group textarea { height: 80px; resize: vertical; }
+
 .submit-btn { width: 100%; background: #000; color: white; border: none; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; text-align: center; }
 .chat-btn { width: 100%; background: #333; color: white; border: none; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 5px; }
 .delete-btn { width: 100%; background: #fff; color: #000; border: 1px solid #000; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 5px; text-align: center; }
+
 .avatar-uploader { width: 80px; height: 80px; border-radius: 8px; background: #e5e5e5; display: flex; justify-content: center; align-items: center; cursor: pointer; overflow: hidden; border: 1px dashed #ccc; margin-bottom: 5px; }
 .avatar-uploader img { width: 100%; height: 100%; object-fit: cover; }
 .avatar-uploader span { font-size: 12px; color: #888; }
@@ -73,6 +75,7 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .icon-edit-item { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
 .icon-preview { width: 50px; height: 50px; border-radius: 12px; display: flex; justify-content: center; align-items: center; color: white; margin-bottom: 5px; overflow: hidden; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); }
 .icon-edit-item span { font-size: 12px; color: #333; font-weight: 500; }
+
 input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important; letter-spacing: 3px; }
 .password-wrapper { position: relative; width: 100%; }
 .password-wrapper input { padding-right: 50px !important; }
@@ -121,7 +124,7 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .key.cancel, .key.delete { background: transparent; backdrop-filter: none; box-shadow: none; font-size: 18px; font-weight: 500; }
 .key.cancel:active, .key.delete:active { background: rgba(255,255,255,0.1); }
 
-/* === 朋友圈相关 CSS 样式 === */
+/* 朋友圈相关 CSS */
 .moments-top-bar { position: absolute; top: 0; left: 0; width: 100%; height: 50px; display: flex; justify-content: space-between; align-items: center; padding: 0 15px; z-index: 10; transition: background 0.3s, border-bottom 0.3s; background: transparent; }
 .moments-top-bar .back-btn, .moments-top-bar .action-btn { width: 40px; height: 100%; display: flex; align-items: center; cursor: pointer; }
 .moments-top-bar .action-btn { justify-content: flex-end; }
@@ -143,6 +146,10 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .moment-img { max-width: 80%; max-height: 200px; object-fit: cover; border-radius: 4px; margin-bottom: 8px; display: block; }
 .moment-tags-container { margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 8px;}
 .moment-tag { color: #576b95; font-size: 12px; }
+
+/* === 核心新增：可见性屏蔽图标 === */
+.moment-block-icon { margin-left: 6px; color: #ccc; display: flex; align-items: center; }
+
 .moment-time-action { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; position: relative;}
 .moment-time { font-size: 13px; color: #999; display: flex; align-items: center; gap: 10px; }
 
@@ -180,9 +187,5 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .bot-scroll-item input[type="checkbox"] { margin-right: 12px; width: 18px; height: 18px; accent-color: #07c160; pointer-events: none; }
 .bot-scroll-item-name { font-size: 15px; color: #333; }
 
-/* === 核心新增：朋友圈点赞、评论气泡缓慢滑入的动画 === */
-@keyframes fadeInDown {
-    0% { opacity: 0; transform: translateY(-8px); }
-    100% { opacity: 1; transform: translateY(0); }
-}
+@keyframes fadeInDown { 0% { opacity: 0; transform: translateY(-8px); } 100% { opacity: 1; transform: translateY(0); } }
 .animate-pop { animation: fadeInDown 0.3s ease-out forwards; }
