@@ -176,6 +176,7 @@ function publishMoment() {
       mentions: selectedMentions,
       blocks: selectedVisibility,
       time: new Date().getTime(),
+      aiHandled: false, // 标记：需要AI回复
       likes: [],
       comments: []
   });
@@ -183,6 +184,9 @@ function publishMoment() {
   saveMoments();
   renderMomentsFeed();
   openView('momentsView');
+  
+  // 发送完毕后，延迟2秒主动唤醒AI检查，让回复更迅速
+  setTimeout(aiMomentsCronJob, 2000);
 }
 
 function renderMomentsFeed() {
@@ -258,6 +262,7 @@ function renderMomentsFeed() {
                  <div class="moment-menu-item" onclick="openCommentInput(${m.id}, null)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>评论</div>
               </div>
             </div>
+            
             ${interactAreaHtml}
          </div>
       </div>
@@ -328,13 +333,35 @@ function submitMomentComment() {
     m.comments.push({
         name: myProfile.name || '我',
         replyTo: activeCommentReplyTo, 
-        text: text
+        text: text,
+        isUser: true, // === 核心标记：这是真实用户的评论，AI 需要回应 ===
+        aiHandled: false 
     });
     
     saveMoments();
+    document.getElementById('momentCommentInput').value = '';
     document.getElementById('momentCommentBar').style.display = 'none';
     renderMomentsFeed();
+    
+    // 提交完评论后，延迟立刻去后台唤醒 AI
+    setTimeout(aiMomentsCronJob, 2000);
 }
+
+// === 核心新增 1：键盘收起或失去焦点时，自动隐藏评论框 ===
+document.getElementById('momentCommentInput').addEventListener('blur', function() {
+    // 设置 150ms 延迟，以防止用户在点击“发送”按钮前，框就瞬间消失导致发送失败
+    setTimeout(() => {
+        document.getElementById('momentCommentBar').style.display = 'none';
+    }, 150);
+});
+
+// === 核心新增 2：支持在评论框里按回车发送 ===
+document.getElementById('momentCommentInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        submitMomentComment();
+    }
+});
 
 document.addEventListener('click', function(e) {
     if (!e.target.closest('.moment-interact-btn') && !e.target.closest('.moment-menu')) {
@@ -361,12 +388,9 @@ function openMomentsConsoleView() {
             const allowDiv = document.createElement('div');
             allowDiv.className = 'bot-scroll-item';
             allowDiv.innerHTML = `<input type="checkbox" value="${c.id}" class="ai-allow-cb" ${isAllowed ? 'checked' : ''}><span class="bot-scroll-item-name">${c.name}</span>`;
-            
-            // 核心修复：防止点击整个条目时 checkbox 闪现双重触发
             allowDiv.onclick = function(e) { 
                 if (e.target.tagName !== 'INPUT') {
-                    const cb = this.querySelector('input'); 
-                    cb.checked = !cb.checked; 
+                    const cb = this.querySelector('input'); cb.checked = !cb.checked; 
                 }
             };
             allowList.appendChild(allowDiv);
@@ -377,8 +401,7 @@ function openMomentsConsoleView() {
             blockDiv.innerHTML = `<input type="checkbox" value="${c.id}" class="ai-block-cb" ${isBlocked ? 'checked' : ''}><span class="bot-scroll-item-name">${c.name}</span>`;
             blockDiv.onclick = function(e) { 
                 if (e.target.tagName !== 'INPUT') {
-                    const cb = this.querySelector('input'); 
-                    cb.checked = !cb.checked; 
+                    const cb = this.querySelector('input'); cb.checked = !cb.checked; 
                 }
             };
             blockList.appendChild(blockDiv);
@@ -405,7 +428,7 @@ function saveMomentsConsole() {
 }
 
 
-// === 核心修复：AI 自动回复逻辑，让大模型合规地获取用户历史记录 ===
+// === 核心逻辑 3：AI 自动回复和必回逻辑 ===
 async function aiMomentsCronJob() {
     if (!aiMomentsConfig || !aiMomentsConfig.allowedBots || aiMomentsConfig.allowedBots.length === 0) return; 
     
@@ -418,64 +441,103 @@ async function aiMomentsCronJob() {
     if (!apiUrl.endsWith('/chat/completions')) apiUrl += '/chat/completions';
     
     const now = Date.now();
+    let needsSave = false;
+    let needsRender = false;
     
     for (let m of momentsData) {
+        // === 场景 A：我发了朋友圈，让没被屏蔽的随机 AI 过来点赞评论 ===
         if (m.senderId === 'me' && !m.aiHandled) {
             const minDiff = (now - m.time) / 60000;
-            if (minDiff >= (aiMomentsConfig.replyDelay || 0)) { // 兼容时间延迟
+            if (minDiff >= (aiMomentsConfig.replyDelay || 0)) {
+                m.aiHandled = true; 
+                needsSave = true;
                 
                 const validBots = aiMomentsConfig.allowedBots.filter(id => !aiMomentsConfig.blockedCommenters.includes(id));
                 if (validBots.length > 0) {
                     const botId = validBots[Math.floor(Math.random() * validBots.length)];
                     const bot = contacts.find(c => c.id === botId);
+                    if (bot) triggerAiInteraction(apiUrl, apiKey, apiModel, bot, m, "post", null);
+                }
+            }
+        }
+        
+        // === 场景 B：我评论了别人，或者我回复了 AI 的评论，目标 AI 必须回复我！ ===
+        if (m.comments) {
+            for (let c of m.comments) {
+                if (c.isUser && !c.aiHandled) {
+                    c.aiHandled = true;
+                    needsSave = true;
                     
-                    if (bot) {
-                        try {
-                            const res = await fetch(apiUrl, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-                                body: JSON.stringify({ 
-                                    model: apiModel, 
-                                    // 核心修复：采用标准 system+user 双角色传入，防止 API 拒绝服务
-                                    messages: [
-                                        {role:"system", content: bot.persona},
-                                        {role:"user", content: `你的朋友刚刚发了一条朋友圈："${m.text}"。请符合你的人设，给这条朋友圈写一句简短的评论。不需要任何前后缀。`}
-                                    ], 
-                                    temperature: 0.8 
-                                })
-                            });
-                            
-                            const data = await res.json();
-                            if (data.choices && data.choices.length > 0) {
-                                let reply = data.choices[0].message.content.replace(/\"/g, '').replace(/\[Enter\]/gi, '');
-                                
-                                if (!m.likes) m.likes = [];
-                                if (Math.random() > 0.3) m.likes.push(bot.name); // 有概率点赞
-                                
-                                if (!m.comments) m.comments = [];
-                                m.comments.push({ name: bot.name, replyTo: null, text: reply });
-                                
-                                m.aiHandled = true; 
-                                saveMoments();
-                                if (document.getElementById('momentsView').classList.contains('active')) renderMomentsFeed();
-                            }
-                        } catch(e) {
-                            console.error("AI 评论失败:", e);
+                    let targetBotName = c.replyTo; 
+                    // 如果我没指名道姓回复谁，而这条朋友圈是某个 AI 发的，那目标就是该朋友圈主人
+                    if (!targetBotName && m.senderId !== 'me') {
+                        const poster = contacts.find(x => x.id === m.senderId);
+                        if (poster) targetBotName = poster.name;
+                    }
+                    
+                    if (targetBotName) {
+                        const bot = contacts.find(x => x.name === targetBotName);
+                        // 目标 AI 必须是被允许的，且没有被屏蔽评论的
+                        if (bot && aiMomentsConfig.allowedBots.includes(bot.id) && !aiMomentsConfig.blockedCommenters.includes(bot.id)) {
+                            triggerAiInteraction(apiUrl, apiKey, apiModel, bot, m, "comment", c.text);
                         }
                     }
-                } else {
-                    m.aiHandled = true; // 没人能评论，直接打上标记跳过
-                    saveMoments();
                 }
             }
         }
     }
     
+    if (needsSave) saveMoments();
+    
+    // === 场景 C：AI 根据控制台定时发朋友圈 ===
     const lastPostTime = parseInt(localStorage.getItem('ai_last_post_time') || '0');
     if (now - lastPostTime > (aiMomentsConfig.interval || 60) * 60000) {
         const randomBotId = aiMomentsConfig.allowedBots[Math.floor(Math.random() * aiMomentsConfig.allowedBots.length)];
         triggerAiGenerateMoment(apiUrl, apiKey, apiModel, randomBotId);
     }
+}
+
+// 抽取出的公共后台交互函数（为了不阻塞其他操作）
+async function triggerAiInteraction(apiUrl, apiKey, apiModel, bot, momentObj, type, userCommentText) {
+    let userPrompt = "";
+    if (type === "post") {
+        userPrompt = `我（你的朋友）刚刚发了一条朋友圈："${momentObj.text}"。\n请符合你的人设，给我写一句简短的评论。注意：不要带任何前后缀，直接输出评论内容即可。`;
+    } else if (type === "comment") {
+        userPrompt = `我在朋友圈里对你说了一句评论："${userCommentText}"。\n请符合你的人设，简短地回复我。注意：不要带任何前后缀，直接输出回复内容即可。`;
+    }
+    
+    try {
+        const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+            body: JSON.stringify({ 
+                model: apiModel, 
+                messages: [
+                    {role:"system", content: bot.persona},
+                    {role:"user", content: userPrompt}
+                ], 
+                temperature: 0.8 
+            })
+        });
+        
+        const data = await res.json();
+        if (data.choices && data.choices.length > 0) {
+            let reply = data.choices[0].message.content.replace(/\"/g, '').replace(/\[Enter\]/gi, '');
+            
+            // 针对帖子进行评论时，才偶尔顺手点个赞
+            if (type === "post") {
+                if (!momentObj.likes) momentObj.likes = [];
+                if (Math.random() > 0.3 && !momentObj.likes.includes(bot.name)) momentObj.likes.push(bot.name);
+            }
+            
+            if (!momentObj.comments) momentObj.comments = [];
+            const myName = myProfile.name || '我';
+            momentObj.comments.push({ name: bot.name, replyTo: myName, text: reply });
+            
+            saveMoments();
+            if (document.getElementById('momentsView').classList.contains('active')) renderMomentsFeed();
+        }
+    } catch(e) { console.error("AI 互动失败:", e); }
 }
 
 function forceSpecificAiMoment() {
@@ -504,7 +566,6 @@ async function triggerAiGenerateMoment(apiUrl, apiKey, apiModel, botId) {
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
             body: JSON.stringify({ 
                 model: apiModel, 
-                // 核心修复：采用标准 system+user 双角色传入，防止 API 拒绝服务
                 messages: [
                     {role: "system", content: bot.persona},
                     {role: "user", content: "请符合你的人设，发一条简短的朋友圈动态，分享生活、吐槽或心情。只需要文字，不要加任何前后缀。"}
@@ -533,7 +594,5 @@ async function triggerAiGenerateMoment(apiUrl, apiKey, apiModel, botId) {
             localStorage.setItem('ai_last_post_time', Date.now().toString());
             if (document.getElementById('momentsView').classList.contains('active')) renderMomentsFeed();
         }
-    } catch(e) {
-        console.error("AI 发圈失败:", e);
-    }
+    } catch(e) { console.error("AI 发圈失败:", e); }
 }
