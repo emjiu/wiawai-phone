@@ -202,7 +202,6 @@ function openChatRoom(contactId) {
   currentContactId = contactId;
   isWaitingForAi = false;
   
-  // 打开聊天室时清空残留文字，并重置按钮状态
   document.getElementById('msgInput').value = '';
   updateSendButtonState();
   
@@ -241,41 +240,34 @@ function renderMessages() {
   historyContainer.scrollTop = historyContainer.scrollHeight;
 }
 
-// === 核心修改 1：动态判定输入框状态，自动变换发送按钮的文字和颜色 ===
 function updateSendButtonState() {
   const btn = document.getElementById('sendMsgBtn');
   const input = document.getElementById('msgInput');
   const text = input.value.trim();
   
-  // 如果 API 正在请求中，全面锁定
   if (isWaitingForAi) {
     btn.innerText = '生成中...';
     input.disabled = true;
     btn.disabled = true;
     btn.style.backgroundColor = '#999'; 
   } else {
-    // 恢复激活
     input.disabled = false;
     btn.disabled = false;
     
-    // 如果框里没字，就是触发AI的状态
     if (text === '') {
       btn.innerText = '生成回复';
       btn.style.backgroundColor = '#333'; 
     } else {
-      // 框里有字，就是发送用户消息的状态
       btn.innerText = '发送';
       btn.style.backgroundColor = '#000'; 
     }
     
-    // 强制聚焦点，防止iOS键盘掉落
     if (document.getElementById('chatRoom').classList.contains('active')) {
         input.focus();
     }
   }
 }
 
-// 实时侦测输入框文字变化，改变按钮状态
 document.getElementById('msgInput').addEventListener('input', function() {
     if (!isWaitingForAi) {
         updateSendButtonState();
@@ -297,7 +289,6 @@ function extractWorldBookInjects(textContext, contactId) {
     return injections;
 }
 
-// === 核心修改 2：整合发送和生成的逻辑 ===
 async function sendMessage() {
   if (!currentContactId || isWaitingForAi) return;
 
@@ -305,18 +296,16 @@ async function sendMessage() {
   const text = input.value.trim();
   const contact = contacts.find(c => c.id === currentContactId);
 
-  // 【阶段 1】如果框里有文字：只发送给界面，不去请求接口！
   if (text) {
     contact.history.push({ sender: 'user', text: text });
     saveContacts();
     renderMessages();
     
     input.value = '';
-    updateSendButtonState(); // 清空文字后，按钮会自动变回“生成回复”
-    return; // 结束执行，不去调用AI
+    updateSendButtonState(); 
+    return; 
   }
 
-  // 【阶段 2】如果框里没文字：说明用户想让 AI 说话了！
   const apiKey = localStorage.getItem('apiKey') || '';
   let apiUrl = localStorage.getItem('apiUrl'); 
   const apiModel = localStorage.getItem('apiModel');
@@ -363,7 +352,6 @@ async function sendMessage() {
     messagesPayload.push({ role: msgRole, content: msgContent });
   });
 
-  // 锁定 UI，标记为正在生成
   isWaitingForAi = true;
   updateSendButtonState();
   
@@ -380,8 +368,13 @@ async function sendMessage() {
     const data = await response.json();
     if (data.error) throw new Error(data.error.message || '接口调用异常');
 
-    const botReply = data.choices[0].message.content;
-    const splitMessages = botReply.split(/\n+/).map(msg => msg.trim()).filter(msg => msg.length > 0);
+    let botReply = data.choices[0].message.content;
+    
+    // 核心修改：严格过滤各种奇奇怪怪的废话空行和模型特有的换行符标识
+    // 将 "[Enter]" 或者类似无意义的空行从生成的数组中直接踢掉
+    const splitMessages = botReply.split(/\n+/)
+        .map(msg => msg.trim())
+        .filter(msg => msg.length > 0 && msg.toLowerCase() !== '[enter]' && msg !== '\\n' && msg !== '...');
     
     splitMessages.forEach(msg => {
         contact.history.push({ sender: 'bot', text: msg });
@@ -391,7 +384,6 @@ async function sendMessage() {
     contact.history.push({ sender: 'bot', text: `❌ 出错了: ${error.message}` });
   } finally {
     chatTitleEl.innerText = contact.name;
-    // 恢复锁定状态
     isWaitingForAi = false;
     updateSendButtonState();
     saveContacts();
@@ -399,13 +391,11 @@ async function sendMessage() {
   }
 }
 
-// === 核心修改 3：监听单次回车直接触发逻辑 ===
 document.getElementById('msgInput').addEventListener('keydown', function(e) {
-  // 如果按下回车，且没有按住 Shift (保留Shift+Enter换行)，且不在拼音输入法选词中
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
     e.preventDefault(); 
     if (!isWaitingForAi) {
-      sendMessage(); // 这里会自动根据有没有字去判断是发送还是生成
+      sendMessage(); 
     }
   }
 });
