@@ -12,13 +12,14 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .view.active { transform: translateX(0); z-index: 10; visibility: visible; }
 
 .nav-bar { position: relative; height: 50px; background: #ededed; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #d9d9d9; flex-shrink: 0; }
-.nav-bar .back-btn, .nav-bar .action-btn { color: #000; font-size: 16px; cursor: pointer; user-select: none; position: relative; z-index: 2; font-weight: 500; }
+/* 调整返回按钮布局，让 SVG 和文字对齐 */
+.nav-bar .back-btn { display: flex; align-items: center; gap: 2px; color: #000; font-size: 16px; cursor: pointer; user-select: none; position: relative; z-index: 2; font-weight: 500; }
+.nav-bar .action-btn { color: #000; font-size: 16px; cursor: pointer; user-select: none; position: relative; z-index: 2; font-weight: 500; }
 .nav-bar .title { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 600; font-size: 17px; color: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 60%; text-align: center; z-index: 1; }
 .typing-status { font-size: 11px; color: #666; font-weight: normal; margin-top: 2px; display: none; }
 
 #desktop { background: linear-gradient(135deg, #222222 0%, #000000 100%); padding: 40px 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; align-content: start; transform: translateX(0); z-index: 1; transition: background 0.3s; }
 .app-icon { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
-
 .app-icon .icon { 
   width: 60px; height: 60px; border-radius: 14px; margin-bottom: 8px; 
   display: flex; justify-content: center; align-items: center; font-size: 28px; color: white; overflow: hidden;
@@ -29,17 +30,15 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
 }
 .app-icon .label { color: #fff; font-size: 12px; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
-
-.bg-wechat { background: #000; } 
-.bg-settings { background: #222; } 
-.bg-worldbook { background: #444; } 
-.bg-theme { background: #666; } 
+.bg-wechat { background: #000; } .bg-settings { background: #222; } .bg-worldbook { background: #444; } .bg-theme { background: #666; } 
 
 .tab-content { flex: 1; overflow-y: auto; background: #f7f7f7; }
 .tab-bar { height: 55px; background: #f7f7f7; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-around; align-items: center; flex-shrink: 0; }
 .tab-item { display: flex; flex-direction: column; align-items: center; color: #999; font-size: 11px; cursor: pointer; }
-.tab-item.active { color: #000; font-weight: bold; } 
-.tab-item .tab-icon { font-size: 20px; margin-bottom: 2px; }
+/* 底部导航选中状态，SVG 变黑 */
+.tab-item.active { color: #000; font-weight: 500; } 
+.tab-item.active svg { stroke: #000; }
+.tab-item .tab-icon { margin-bottom: 2px; display: flex; justify-content: center; align-items: center; }
 
 .list-item { display: flex; align-items: center; padding: 12px 15px; background: #fff; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
 .list-item:active { background: #ececec; }
@@ -59,7 +58,6 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .bubble { padding: 10px 14px; border-radius: 8px; font-size: 15px; line-height: 1.4; word-break: break-all; margin: 0 10px; }
 .message.user .bubble { background: #000; color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
 .message.bot .bubble { background: #fff; color: #000; border: 1px solid #e5e5e5; }
-
 .chat-input-area { background: #f6f6f6; border-top: 1px solid #e5e5e5; padding: 10px 15px; display: flex; gap: 10px; align-items: center; }
 .chat-input-area textarea { flex: 1; border: 1px solid #ddd; border-radius: 4px; padding: 8px; font-size: 16px; resize: none; max-height: 80px; outline: none; }
 .send-btn { background: #000; color: white; border: none; border-radius: 4px; padding: 8px 16px; font-size: 16px; cursor: pointer; }
@@ -81,31 +79,14 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .icon-preview { width: 50px; height: 50px; border-radius: 12px; display: flex; justify-content: center; align-items: center; color: white; margin-bottom: 5px; overflow: hidden; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); }
 .icon-edit-item span { font-size: 12px; color: #333; font-weight: 500; }
 
-/* === 核心修复：密码框防乱码、小眼睛渐变 === */
-
-/* 强制密码框使用系统字体，防止艺术字体缺失黑点符号导致乱码 ☒ */
-input[type="password"] {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
-  letter-spacing: 3px; /* 增加黑点间距，更美观 */
-}
-
+input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important; letter-spacing: 3px; }
 .password-wrapper { position: relative; width: 100%; }
 .password-wrapper input { padding-right: 50px !important; }
-
-.toggle-eye { 
-  position: absolute; right: 1px; top: 1px; bottom: 1px; 
-  width: 50px; 
-  display: flex; justify-content: center; align-items: center; 
-  cursor: pointer; user-select: none; 
-  /* 白色羽化渐变边缘，防止文字生硬裁剪 */
-  background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,1) 35%);
-  border-radius: 0 5px 5px 0;
-}
+.toggle-eye { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 50px; display: flex; justify-content: center; align-items: center; cursor: pointer; user-select: none; background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,1) 35%); border-radius: 0 5px 5px 0; }
 .toggle-eye svg { stroke: #888; transition: stroke 0.2s; }
 .toggle-eye:hover svg { stroke: #333; }
 
-
-/* === 锁屏样式结构 === */
+/* 锁屏样式 */
 .lock-screen-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 999; overflow: hidden; transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); background-color: #000; }
 .lock-screen-overlay.unlocked { transform: translateY(-100%); }
 .lock-bg { position: absolute; top: -10%; left: -10%; width: 120%; height: 120%; background: linear-gradient(135deg, #2c3e50 0%, #000000 100%); background-size: cover !important; background-position: center !important; z-index: 1; transition: transform 0.4s ease; transform: translateZ(0); }
