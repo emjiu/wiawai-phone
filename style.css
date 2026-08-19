@@ -5,12 +5,13 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 
 .view { 
   position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
-  background: #fff; transform: translateX(100%); 
+  background: #f7f7f7; transform: translateX(100%); 
   transition: transform 0.25s ease-in-out, visibility 0.25s; 
   display: flex; flex-direction: column; z-index: 1; visibility: hidden; 
 }
 .view.active { transform: translateX(0); z-index: 10; visibility: visible; }
 
+.nav-bar { background: #ededed; } /* 微信页面整体底色 */
 .nav-bar { position: relative; height: 50px; background: #ededed; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #d9d9d9; flex-shrink: 0; }
 .nav-bar .back-btn { display: flex; align-items: center; gap: 2px; color: #000; font-size: 16px; cursor: pointer; user-select: none; position: relative; z-index: 2; font-weight: 500; }
 .nav-bar .action-btn { color: #000; font-size: 16px; cursor: pointer; user-select: none; position: relative; z-index: 2; font-weight: 500; }
@@ -45,6 +46,16 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .list-item .name { font-size: 16px; color: #000; margin-bottom: 4px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .list-item .desc { font-size: 13px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* === 核心新增：我的页面个人名片卡片样式 === */
+.me-profile-card { display: flex; align-items: center; padding: 30px 20px; background: #fff; cursor: pointer; margin-top: 15px; border-top: 1px solid #f0f0f0; border-bottom: 1px solid #f0f0f0; }
+.me-profile-card:active { background: #ececec; }
+.me-avatar { width: 64px; height: 64px; border-radius: 8px; background: #000; color: white; display: flex; justify-content: center; align-items: center; font-size: 24px; font-weight: bold; margin-right: 15px; flex-shrink: 0; overflow: hidden; }
+.me-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.me-info { flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+.me-name { font-size: 20px; font-weight: 600; color: #000; }
+.me-wechat-id { font-size: 13px; color: #666; }
+.me-signature { font-size: 13px; color: #999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 #chatRoom { background: #f3f3f3; }
 .chat-history { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 15px; }
 .message { display: flex; max-width: 85%; }
@@ -60,7 +71,7 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .chat-input-area textarea { flex: 1; border: 1px solid #ddd; border-radius: 4px; padding: 8px; font-size: 16px; resize: none; max-height: 80px; outline: none; }
 .send-btn { background: #000; color: white; border: none; border-radius: 4px; padding: 8px 16px; font-size: 16px; cursor: pointer; }
 
-.form-container { padding: 20px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; }
+.form-container { padding: 20px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; background: #fff; flex: 1;}
 .form-group label { display: block; font-size: 14px; color: #333; margin-bottom: 6px; font-weight: 600; }
 .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 16px; outline: none; background: #fff; }
 .form-group textarea { height: 80px; resize: vertical; }
@@ -84,31 +95,15 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .toggle-eye svg { stroke: #888; transition: stroke 0.2s; }
 .toggle-eye:hover svg { stroke: #333; }
 
-/* === 核心新增：外框线包裹的大面板入口样式 === */
-.theme-entry-card {
-  border: 1px solid #d9d9d9;
-  border-radius: 12px;
-  padding: 24px 20px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: #fff;
-  cursor: pointer;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.03);
-  transition: background 0.2s, transform 0.1s;
-}
+.theme-entry-card { border: 1px solid #d9d9d9; border-radius: 12px; padding: 24px 20px; display: flex; justify-content: space-between; align-items: center; background: #fff; cursor: pointer; box-shadow: 0 2px 12px rgba(0,0,0,0.03); transition: background 0.2s, transform 0.1s; }
 .theme-entry-card:active { background: #f2f2f2; transform: scale(0.98); }
 .theme-entry-left { display: flex; align-items: center; gap: 15px; }
-.theme-entry-icon { 
-  width: 40px; height: 40px; background: #f0f0f0; border-radius: 10px; 
-  display: flex; justify-content: center; align-items: center;
-}
+.theme-entry-icon { width: 40px; height: 40px; background: #f0f0f0; border-radius: 10px; display: flex; justify-content: center; align-items: center; }
 .theme-entry-text { display: flex; flex-direction: column; gap: 4px; }
 .theme-entry-title { font-size: 18px; font-weight: 600; color: #000; }
 .theme-entry-desc { font-size: 13px; color: #888; }
 .theme-entry-chevron { transition: transform 0.2s; }
 
-/* 锁屏样式 */
 .lock-screen-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 999; overflow: hidden; transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); background-color: #000; }
 .lock-screen-overlay.unlocked { transform: translateY(-100%); }
 .lock-bg { position: absolute; top: -10%; left: -10%; width: 120%; height: 120%; background: linear-gradient(135deg, #2c3e50 0%, #000000 100%); background-size: cover !important; background-position: center !important; z-index: 1; transition: transform 0.4s ease; transform: translateZ(0); }
