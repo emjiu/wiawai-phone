@@ -28,7 +28,7 @@ function renderWorldBooks() {
 
     const icon = document.createElement('div');
     icon.className = 'avatar';
-    icon.style.background = '#e1b12c';
+    icon.style.background = '#000'; // 黑白灰阶化
     icon.style.fontSize = '14px';
     icon.innerText = 'W';
 
@@ -38,8 +38,10 @@ function renderWorldBooks() {
       bindName = c ? `👤 ${c.name}` : '👤 已删角色';
     }
     let triggerModeName = wb.triggerMode === 'always' ? '⚡常驻' : '🔑关键词';
-    let tagsHTML = `<span style="font-size:10px; background:#e8f4ff; color:#007aff; padding:2px 4px; border-radius:4px;">${bindName}</span>
-                    <span style="font-size:10px; background:#fff2e8; color:#ff9500; padding:2px 4px; border-radius:4px;">${triggerModeName}</span>`;
+    
+    // 黑白灰阶化的标签
+    let tagsHTML = `<span style="font-size:10px; background:#eee; color:#000; padding:2px 4px; border-radius:4px; border:1px solid #ccc;">${bindName}</span>
+                    <span style="font-size:10px; background:#f5f5f5; color:#333; padding:2px 4px; border-radius:4px; border:1px solid #ccc;">${triggerModeName}</span>`;
     
     let keyHTML = wb.triggerMode === 'always' ? '(全部消息强制注入)' : wb.keywords.join(', ');
 
@@ -137,20 +139,4 @@ function deleteWorldBook() {
     saveWorldBooks();
     openView('worldBookMainView');
   }
-}
-
-// 核心逻辑: 世界书拼装
-function extractWorldBookInjects(textContext, contactId) {
-    let injections = { system_before: [], system_after: [], user_before: [], user_after: [] };
-    
-    worldBooks.forEach(wb => {
-        if (wb.bindContactId && wb.bindContactId !== 'all' && wb.bindContactId !== contactId) return; 
-        
-        let triggered = false;
-        if (wb.triggerMode === 'always') triggered = true;
-        else if (wb.keywords && wb.keywords.length > 0) triggered = wb.keywords.some(kw => textContext.includes(kw));
-        
-        if (triggered && injections[wb.position]) injections[wb.position].push(wb.content);
-    });
-    return injections;
 }
