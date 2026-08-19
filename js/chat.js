@@ -3,9 +3,9 @@ function loadContacts() {
   if (data) {
     contacts = JSON.parse(data);
     contacts.forEach(c => {
-      if (c.showInChat === undefined) {
-          c.showInChat = true; 
-      }
+      if (c.showInChat === undefined) c.showInChat = true; 
+      // 给旧数据默认补充 20 轮记忆属性
+      if (c.memoryTurns === undefined) c.memoryTurns = 20; 
     });
   } else {
     contacts = [{
@@ -15,6 +15,7 @@ function loadContacts() {
       greeting: '你好！我是小助手，请问有什么可以帮您？',
       avatar: '',
       showInChat: true, 
+      memoryTurns: 20, 
       history: [{ sender: 'bot', text: '你好！我是小助手，请问有什么可以帮您？' }]
     }];
     saveContacts();
@@ -146,6 +147,7 @@ function saveContact() {
       greeting: greeting,
       avatar: tempAvatarBase64,
       showInChat: false, 
+      memoryTurns: 20, // 新角色默认20轮记忆
       history: []
     };
     if (greeting) newContact.history.push({ sender: 'bot', text: greeting });
@@ -239,7 +241,6 @@ function openChatRoom(contactId) {
   openView('chatRoom');
 }
 
-// === 核心修改：渲染消息时读取你的个人名片 ===
 function renderMessages() {
   const historyContainer = document.getElementById('chatHistory');
   historyContainer.innerHTML = '';
@@ -253,14 +254,12 @@ function renderMessages() {
     avatarDiv.className = 'msg-avatar';
     
     if (msg.sender === 'user') {
-      // 渲染用户自己的头像和名字首字母
       if (myProfile.avatar) {
           avatarDiv.innerHTML = `<img src="${myProfile.avatar}" style="width:100%;height:100%;object-fit:cover;">`;
       } else {
           avatarDiv.innerText = myProfile.name ? myProfile.name.charAt(0) : '我';
       }
     } else {
-      // 渲染 AI 对方的头像
       if (contact.avatar) {
           avatarDiv.innerHTML = `<img src="${contact.avatar}" style="width:100%;height:100%;object-fit:cover;">`;
       } else {
@@ -368,14 +367,20 @@ async function sendMessage() {
   let injections = extractWorldBookInjects(lastUserMsg, currentContactId);
   const messagesPayload = [];
   
-  let systemContent = "";
+  let myName = myProfile.name || "我";
+  let systemContent = `【核心指令】\n正在进行深度角色扮演。你现在的身份是：${contact.name}。和你聊天的好友名字是：${myName}。\n\n【你的人设】\n`;
+  
   if (injections.system_before.length > 0) systemContent += injections.system_before.join("\n") + "\n\n";
   systemContent += contact.persona;
   if (injections.system_after.length > 0) systemContent += "\n\n" + injections.system_after.join("\n");
   
+  systemContent += `\n\n【规则】\n1. 极度口语化，像真人发微信。\n2. 严禁出现“作为AI”、“请问”等客服废话。\n3. 如果有多句话，用换行符分开。`;
+  
   messagesPayload.push({ role: "system", content: systemContent });
 
-  const recentHistory = contact.history.slice(-10);
+  // === 核心修改：读取专属设定的记忆轮数 (1 轮等于 2 条对话) ===
+  const turns = contact.memoryTurns || 20;
+  const recentHistory = contact.history.slice(-(turns * 2));
   
   recentHistory.forEach((m, index) => {
     let msgRole = m.sender === 'user' ? 'user' : 'assistant';
@@ -406,14 +411,14 @@ async function sendMessage() {
     const response = await fetch(apiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-      body: JSON.stringify({ model: apiModel, messages: messagesPayload, temperature: 0.7 })
+      body: JSON.stringify({ model: apiModel, messages: messagesPayload, temperature: 0.85 }) 
     });
 
     const data = await response.json();
     if (data.error) throw new Error(data.error.message || '接口调用异常');
 
     const botReply = data.choices[0].message.content;
-    let cleanReply = botReply.replace(/\[Enter\]/gi, '\n');
+    let cleanReply = botReply.replace(/\"/g, '').replace(/\[Enter\]/gi, '\n');
     
     const splitMessages = cleanReply.split(/\n+/)
         .map(msg => msg.trim())
