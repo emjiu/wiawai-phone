@@ -1,6 +1,5 @@
-// === 朋友圈业务逻辑与 AI 后台调度 ===
+// === 朋友圈业务逻辑 ===
 
-// 1. 加载数据
 function loadMoments() {
   const data = localStorage.getItem('wechat_moments');
   if (data) momentsData = JSON.parse(data);
@@ -21,12 +20,12 @@ function loadMomentsConfig() {
   const conf = localStorage.getItem('ai_moments_config');
   if (conf) {
       aiMomentsConfig = JSON.parse(conf);
+      if (!aiMomentsConfig.blockedCommenters) aiMomentsConfig.blockedCommenters = []; 
   }
   document.getElementById('aiPostIntervalInput').value = aiMomentsConfig.interval;
   document.getElementById('aiReplyDelayInput').value = aiMomentsConfig.replyDelay;
 }
 
-// 2. 界面交互：滚动、换壁纸
 function handleMomentsScroll(el) {
   const topBar = document.getElementById('momentsTopBar');
   const title = document.getElementById('momentsTopTitle');
@@ -72,8 +71,7 @@ function handleMomentsCover(event) {
   event.target.value = '';
 }
 
-// 3. 发布朋友圈：涉及选人弹窗
-let currentSelectMode = ''; // 'mention' 或 'visibility'
+let currentSelectMode = ''; 
 let selectedMentions = [];
 let selectedVisibility = [];
 
@@ -120,7 +118,6 @@ function handleMomentImg(event) {
   event.target.value = '';
 }
 
-// 选人逻辑
 function openMomentContactSelect(mode) {
   currentSelectMode = mode;
   document.getElementById('momentContactSelectTitle').innerText = mode === 'mention' ? '提醒谁看' : '不给谁看';
@@ -131,11 +128,8 @@ function openMomentContactSelect(mode) {
   contacts.forEach(c => {
     const item = document.createElement('div');
     item.className = 'list-item';
-    
-    // 判断是否已被选中
     const isSelected = mode === 'mention' ? selectedMentions.includes(c.name) : selectedVisibility.includes(c.name);
-    const bgCol = isSelected ? '#e8f4ff' : '#fff';
-    item.style.background = bgCol;
+    item.style.background = isSelected ? '#e8f4ff' : '#fff';
     
     item.onclick = () => {
         if (mode === 'mention') {
@@ -147,7 +141,7 @@ function openMomentContactSelect(mode) {
             else selectedVisibility.push(c.name);
             document.getElementById('momentVisInput').value = selectedVisibility.join(', ');
         }
-        openView('postMomentView'); // 选完返回
+        openView('postMomentView'); 
     };
     
     const avatar = document.createElement('div');
@@ -175,7 +169,7 @@ function publishMoment() {
 
   momentsData.unshift({
       id: Date.now(),
-      senderId: 'me', // 我发的
+      senderId: 'me', 
       text: text,
       img: tempMomentImgBase64,
       location: location,
@@ -191,7 +185,6 @@ function publishMoment() {
   openView('momentsView');
 }
 
-// 4. 渲染朋友圈瀑布流
 function renderMomentsFeed() {
   const feed = document.getElementById('momentsFeed');
   feed.innerHTML = '';
@@ -220,21 +213,29 @@ function renderMomentsFeed() {
     if (m.mentions && m.mentions.length > 0) tagsHtml += `<span class="moment-tag">@ ${m.mentions.join(',')}</span>`;
     if (m.blocks && m.blocks.length > 0) tagsHtml += `<span class="moment-tag" style="color:#ff3b30;">屏蔽 ${m.blocks.join(',')}</span>`;
 
-    // 渲染点赞
     let likesHtml = '';
     if (m.likes && m.likes.length > 0) {
         likesHtml = `<div class="moment-likes"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg> ${m.likes.join(', ')}</div>`;
     }
     
-    // 渲染评论
     let commentsHtml = '';
     if (m.comments && m.comments.length > 0) {
-        commentsHtml = m.comments.map(com => `<div class="moment-comment-line"><span class="moment-comment-name">${com.name}:</span> ${com.text}</div>`).join('');
+        commentsHtml = m.comments.map(com => {
+            const replyStr = com.replyTo ? ` 回复 <span class="moment-comment-name">${com.replyTo}</span>` : '';
+            return `<div class="moment-comment-line" onclick="openCommentInput(${m.id}, '${com.name}')"><span class="moment-comment-name">${com.name}</span>${replyStr}: ${com.text}</div>`;
+        }).join('');
     }
     
     let interactAreaHtml = '';
     if (likesHtml || commentsHtml) {
         interactAreaHtml = `<div class="moment-comments-area">${likesHtml}${commentsHtml}</div>`;
+    }
+    
+    let deleteHtml = '';
+    if (m.senderId === 'me') {
+        deleteHtml = `<span class="moment-delete-icon" onclick="deleteMoment(${m.id})">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#576b95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                      </span>`;
     }
 
     const html = `
@@ -247,16 +248,14 @@ function renderMomentsFeed() {
             ${tagsHtml ? `<div class="moment-tags-container">${tagsHtml}</div>` : ''}
             
             <div class="moment-time-action">
-              <span class="moment-time">${getTimeAgo(m.time)} 
-                 ${m.senderId === 'me' ? `<span class="moment-delete" onclick="deleteMoment(${m.id})">删除</span>` : ''}
-              </span>
+              <span class="moment-time">${getTimeAgo(m.time)} ${deleteHtml}</span>
               <div class="moment-interact-btn" onclick="toggleMomentMenu(${m.id})">
                  <svg width="16" height="16" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2"></circle><circle cx="18" cy="12" r="2"></circle></svg>
               </div>
               <div class="moment-menu" id="menu_${m.id}">
                  <div class="moment-menu-item" onclick="likeMoment(${m.id})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>点赞</div>
                  <div class="moment-menu-divider"></div>
-                 <div class="moment-menu-item" onclick="openCommentInput(${m.id})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>评论</div>
+                 <div class="moment-menu-item" onclick="openCommentInput(${m.id}, null)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>评论</div>
               </div>
             </div>
             
@@ -269,7 +268,7 @@ function renderMomentsFeed() {
 }
 
 function getTimeAgo(time) {
-    const diff = Math.floor((new Date().getTime() - time) / 60000); // 过去多少分钟
+    const diff = Math.floor((new Date().getTime() - time) / 60000); 
     if (diff < 1) return '刚刚';
     if (diff < 60) return diff + '分钟前';
     if (diff < 1440) return Math.floor(diff / 60) + '小时前';
@@ -284,7 +283,6 @@ function deleteMoment(id) {
     }
 }
 
-// 点赞/评论菜单交互
 function toggleMomentMenu(id) {
     const menus = document.querySelectorAll('.moment-menu');
     menus.forEach(m => {
@@ -298,7 +296,7 @@ function likeMoment(id) {
     if (!m.likes) m.likes = [];
     const myName = myProfile.name || '我';
     if (m.likes.includes(myName)) {
-        m.likes = m.likes.filter(n => n !== myName); // 取消点赞
+        m.likes = m.likes.filter(n => n !== myName); 
     } else {
         m.likes.push(myName);
     }
@@ -307,13 +305,18 @@ function likeMoment(id) {
 }
 
 let activeCommentMomentId = null;
-function openCommentInput(id) {
-    toggleMomentMenu(id); // 收起菜单
+let activeCommentReplyTo = null; 
+
+function openCommentInput(id, replyToName = null) {
+    toggleMomentMenu(id); 
     activeCommentMomentId = id;
+    activeCommentReplyTo = replyToName;
     const bar = document.getElementById('momentCommentBar');
     bar.style.display = 'flex';
-    document.getElementById('momentCommentInput').value = '';
-    document.getElementById('momentCommentInput').focus();
+    const input = document.getElementById('momentCommentInput');
+    input.value = '';
+    input.placeholder = replyToName ? `回复 ${replyToName}:` : '评论...';
+    input.focus();
 }
 
 function submitMomentComment() {
@@ -325,6 +328,7 @@ function submitMomentComment() {
     
     m.comments.push({
         name: myProfile.name || '我',
+        replyTo: activeCommentReplyTo, 
         text: text
     });
     
@@ -333,31 +337,42 @@ function submitMomentComment() {
     renderMomentsFeed();
 }
 
-// 隐藏评论框的全局点击处理
 document.addEventListener('click', function(e) {
-    // 隐藏互动菜单
     if (!e.target.closest('.moment-interact-btn') && !e.target.closest('.moment-menu')) {
         document.querySelectorAll('.moment-menu').forEach(m => m.classList.remove('show'));
     }
 });
 
-
-// === 5. 核心：朋友圈控制台与 AI 自动行为 ===
+// === 控制台相关交互 ===
 function openMomentsConsoleView() {
-    const list = document.getElementById('aiMomentsBotList');
-    list.innerHTML = '';
+    const allowList = document.getElementById('aiMomentsBotList');
+    const blockList = document.getElementById('aiMomentsBlockList');
+    const forceSelect = document.getElementById('forcePostSelect');
+    
+    allowList.innerHTML = '';
+    blockList.innerHTML = '';
+    forceSelect.innerHTML = '<option value="">(挑选一个角色)</option>';
     
     if (contacts.length === 0) {
-        list.innerHTML = '<div style="color:#999; font-size:13px;">请先在通讯录中添加 AI 角色</div>';
+        allowList.innerHTML = '<div style="color:#999; font-size:13px; padding: 10px;">暂无 AI 角色</div>';
+        blockList.innerHTML = '<div style="color:#999; font-size:13px; padding: 10px;">暂无 AI 角色</div>';
     } else {
         contacts.forEach(c => {
-            const isChecked = aiMomentsConfig.allowedBots.includes(c.id) ? 'checked' : '';
-            list.innerHTML += `
-              <label style="display:flex; align-items:center; gap:8px; font-weight:normal;">
-                <input type="checkbox" value="${c.id}" class="ai-bot-cb" ${isChecked}>
-                ${c.name}
-              </label>
-            `;
+            const isAllowed = aiMomentsConfig.allowedBots.includes(c.id);
+            const allowDiv = document.createElement('div');
+            allowDiv.className = 'bot-scroll-item';
+            allowDiv.innerHTML = `<input type="checkbox" value="${c.id}" class="ai-allow-cb" ${isAllowed ? 'checked' : ''}><span class="bot-scroll-item-name">${c.name}</span>`;
+            allowDiv.onclick = function() { const cb = this.querySelector('input'); cb.checked = !cb.checked; };
+            allowList.appendChild(allowDiv);
+            
+            const isBlocked = aiMomentsConfig.blockedCommenters.includes(c.id);
+            const blockDiv = document.createElement('div');
+            blockDiv.className = 'bot-scroll-item';
+            blockDiv.innerHTML = `<input type="checkbox" value="${c.id}" class="ai-block-cb" ${isBlocked ? 'checked' : ''}><span class="bot-scroll-item-name">${c.name}</span>`;
+            blockDiv.onclick = function() { const cb = this.querySelector('input'); cb.checked = !cb.checked; };
+            blockList.appendChild(blockDiv);
+            
+            forceSelect.innerHTML += `<option value="${c.id}">${c.name}</option>`;
         });
     }
     
@@ -368,17 +383,21 @@ function saveMomentsConsole() {
     aiMomentsConfig.interval = parseInt(document.getElementById('aiPostIntervalInput').value) || 60;
     aiMomentsConfig.replyDelay = parseInt(document.getElementById('aiReplyDelayInput').value) || 5;
     
-    const cbs = document.querySelectorAll('.ai-bot-cb:checked');
-    aiMomentsConfig.allowedBots = Array.from(cbs).map(cb => cb.value);
+    const allowCbs = document.querySelectorAll('.ai-allow-cb:checked');
+    aiMomentsConfig.allowedBots = Array.from(allowCbs).map(cb => cb.value);
+    
+    const blockCbs = document.querySelectorAll('.ai-block-cb:checked');
+    aiMomentsConfig.blockedCommenters = Array.from(blockCbs).map(cb => cb.value);
     
     localStorage.setItem('ai_moments_config', JSON.stringify(aiMomentsConfig));
-    alert('朋友圈自动机制配置成功！');
-    openView('tabMe'); // 修正返回
+    
+    // === 核心修复：保存完毕后正确退回到“微信”主视图页（停留在“我”的标签上）===
+    openView('wechatView'); 
 }
 
-// 定时任务：每隔一段时间检查是否需要 AI 操作
+// === AI 后台任务 ===
 async function aiMomentsCronJob() {
-    if (aiMomentsConfig.allowedBots.length === 0) return; // 没开启任何机器人
+    if (aiMomentsConfig.allowedBots.length === 0) return; 
     
     const apiKey = localStorage.getItem('apiKey');
     let apiUrl = localStorage.getItem('apiUrl'); 
@@ -390,17 +409,17 @@ async function aiMomentsCronJob() {
     
     const now = Date.now();
     
-    // --- 任务 1：自动点赞评论 (针对“我”发的朋友圈) ---
-    // 找出所有我发的、时间大于 delay 分钟，且还没有被 AI 处理过的动态
     for (let m of momentsData) {
         if (m.senderId === 'me' && !m.aiHandled) {
             const minDiff = (now - m.time) / 60000;
             if (minDiff >= aiMomentsConfig.replyDelay) {
-                m.aiHandled = true; // 标记已处理，不再重复
+                m.aiHandled = true; 
                 saveMoments();
                 
-                // 随机选一个 AI 来互动
-                const botId = aiMomentsConfig.allowedBots[Math.floor(Math.random() * aiMomentsConfig.allowedBots.length)];
+                const validBots = aiMomentsConfig.allowedBots.filter(id => !aiMomentsConfig.blockedCommenters.includes(id));
+                if (validBots.length === 0) continue;
+                
+                const botId = validBots[Math.floor(Math.random() * validBots.length)];
                 const bot = contacts.find(c => c.id === botId);
                 
                 if (bot) {
@@ -414,13 +433,11 @@ async function aiMomentsCronJob() {
                         const data = await res.json();
                         let reply = data.choices[0].message.content.replace(/\"/g, '').replace(/\[Enter\]/gi, '');
                         
-                        // 随机决定是否点赞
                         if (!m.likes) m.likes = [];
                         if (Math.random() > 0.3) m.likes.push(bot.name);
                         
-                        // 增加评论
                         if (!m.comments) m.comments = [];
-                        m.comments.push({ name: bot.name, text: reply });
+                        m.comments.push({ name: bot.name, replyTo: null, text: reply });
                         
                         saveMoments();
                         if (document.getElementById('momentsView').classList.contains('active')) renderMomentsFeed();
@@ -430,30 +447,30 @@ async function aiMomentsCronJob() {
         }
     }
     
-    // --- 任务 2：AI 自动发圈 ---
     const lastPostTime = parseInt(localStorage.getItem('ai_last_post_time') || '0');
     if (now - lastPostTime > aiMomentsConfig.interval * 60000) {
-        triggerAiGenerateMoment(apiUrl, apiKey, apiModel);
+        const randomBotId = aiMomentsConfig.allowedBots[Math.floor(Math.random() * aiMomentsConfig.allowedBots.length)];
+        triggerAiGenerateMoment(apiUrl, apiKey, apiModel, randomBotId);
     }
 }
 
-// 强制按钮触发
-function forceTriggerAiMoment() {
+function forceSpecificAiMoment() {
+    const targetBotId = document.getElementById('forcePostSelect').value;
+    if (!targetBotId) return alert('请先从下拉框中选择一个角色！');
+    
     const apiKey = localStorage.getItem('apiKey');
     let apiUrl = localStorage.getItem('apiUrl'); 
     const apiModel = localStorage.getItem('apiModel');
     if (!apiKey || !apiUrl || !apiModel) return alert('请先配置 API');
+    
     apiUrl = apiUrl.trim().replace(/\/+$/, '');
     if (!apiUrl.endsWith('/chat/completions')) apiUrl += '/chat/completions';
     
-    triggerAiGenerateMoment(apiUrl, apiKey, apiModel);
-    alert('请求已发送，大约 5-10 秒后刷新朋友圈查看。');
+    triggerAiGenerateMoment(apiUrl, apiKey, apiModel, targetBotId);
+    alert('通知发送成功！稍等片刻后刷新朋友圈查看。');
 }
 
-async function triggerAiGenerateMoment(apiUrl, apiKey, apiModel) {
-    if (aiMomentsConfig.allowedBots.length === 0) return;
-    
-    const botId = aiMomentsConfig.allowedBots[Math.floor(Math.random() * aiMomentsConfig.allowedBots.length)];
+async function triggerAiGenerateMoment(apiUrl, apiKey, apiModel, botId) {
     const bot = contacts.find(c => c.id === botId);
     if (!bot) return;
     
