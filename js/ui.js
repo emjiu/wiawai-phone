@@ -15,7 +15,6 @@ function updateMyProfileDisplay() {
   const idDisplay = document.getElementById('meIdDisplay');
   const sigDisplay = document.getElementById('meSigDisplay');
   const avatarDisplay = document.getElementById('meAvatarDisplay');
-  
   const mName = document.getElementById('momentsNameDisplay');
   const mAvatar = document.getElementById('momentsAvatarDisplay');
 
@@ -176,8 +175,6 @@ function changePasscode() {
 
 function openView(viewId) {
   if (document.activeElement) document.activeElement.blur();
-  
-  // 如果不是朋友圈主页，就把输入评论框隐藏掉
   if (viewId !== 'momentsView') document.getElementById('momentCommentBar').style.display = 'none';
 
   window.scrollTo(0, 0); document.body.scrollTop = 0;
@@ -188,6 +185,42 @@ function openView(viewId) {
   if (viewId === 'worldBookMainView') renderWorldBooks();
   if (viewId === 'settingsView') updatePasscodeHint();
   if (viewId === 'momentsView') renderMomentsFeed();
+}
+
+// === 核心新增：打开聊天设置 ===
+function openChatDetailView() {
+    if (!currentContactId) return;
+    const contact = contacts.find(c => c.id === currentContactId);
+    if (!contact) return;
+    
+    document.getElementById('chatDetailNameInput').value = contact.name || '';
+    document.getElementById('chatDetailMemoryInput').value = contact.memoryTurns || 20;
+    
+    openView('chatDetailView');
+}
+
+// === 核心新增：保存聊天设置 ===
+function saveChatDetail() {
+    if (!currentContactId) return;
+    const contact = contacts.find(c => c.id === currentContactId);
+    if (!contact) return;
+    
+    const newName = document.getElementById('chatDetailNameInput').value.trim();
+    const newMemory = parseInt(document.getElementById('chatDetailMemoryInput').value) || 20;
+    
+    if (!newName) return alert('备注名不能为空');
+    
+    contact.name = newName;
+    contact.memoryTurns = newMemory;
+    
+    saveContacts();
+    
+    // 强制刷新聊天室顶部名字，并更新联系人列表
+    document.getElementById('chatRoomTitle').innerText = contact.name; 
+    renderContacts();
+    renderChats();
+    
+    openView('chatRoom');
 }
 
 function switchTab(tabName) {
