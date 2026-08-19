@@ -3,6 +3,109 @@ const svgUnlocked = `<svg width="22" height="30" viewBox="0 0 24 32" fill="white
 const svgEyeClosed = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
 const svgEyeOpen = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
 
+// === 核心新增：加载自己的个人名片 ===
+function loadMyProfile() {
+  const data = localStorage.getItem('my_profile');
+  if (data) {
+      myProfile = JSON.parse(data);
+  }
+  updateMyProfileDisplay();
+}
+
+// === 核心新增：更新“我”页面的名片显示 ===
+function updateMyProfileDisplay() {
+  const nameDisplay = document.getElementById('meNameDisplay');
+  const idDisplay = document.getElementById('meIdDisplay');
+  const sigDisplay = document.getElementById('meSigDisplay');
+  const avatarDisplay = document.getElementById('meAvatarDisplay');
+
+  if(nameDisplay) nameDisplay.innerText = myProfile.name || '我';
+  if(idDisplay) idDisplay.innerText = `微信号: ${myProfile.wechatId || '未设置'}`;
+  if(sigDisplay) sigDisplay.innerText = myProfile.signature || '个性签名...';
+  
+  if (avatarDisplay) {
+      if (myProfile.avatar) {
+          avatarDisplay.innerHTML = `<img src="${myProfile.avatar}">`;
+      } else {
+          avatarDisplay.innerText = myProfile.name ? myProfile.name.charAt(0) : '我';
+      }
+  }
+}
+
+// === 核心新增：打开编辑名片的页面 ===
+function openEditProfileView() {
+  document.getElementById('myNameInput').value = myProfile.name || '';
+  document.getElementById('myIdInput').value = myProfile.wechatId || '';
+  document.getElementById('mySigInput').value = myProfile.signature || '';
+  
+  tempMyAvatarBase64 = myProfile.avatar || '';
+  const preview = document.getElementById('myAvatarPreview');
+  const placeholder = document.getElementById('myAvatarPlaceholder');
+  
+  if (tempMyAvatarBase64) {
+      preview.src = tempMyAvatarBase64;
+      preview.style.display = 'block';
+      placeholder.style.display = 'none';
+  } else {
+      preview.src = '';
+      preview.style.display = 'none';
+      placeholder.style.display = 'block';
+  }
+  
+  openView('editProfileView');
+}
+
+// === 核心新增：处理自己头像的上传 ===
+function handleMyAvatarUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const maxSize = 200;
+      let width = img.width, height = img.height;
+      if (width > height && width > maxSize) { height *= maxSize / width; width = maxSize; } 
+      else if (height > maxSize) { width *= maxSize / height; height = maxSize; }
+      canvas.width = width; canvas.height = height;
+      ctx.drawImage(img, 0, 0, width, height);
+      
+      tempMyAvatarBase64 = canvas.toDataURL('image/jpeg', 0.8);
+      document.getElementById('myAvatarPreview').src = tempMyAvatarBase64;
+      document.getElementById('myAvatarPreview').style.display = 'block';
+      document.getElementById('myAvatarPlaceholder').style.display = 'none';
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+// === 核心新增：保存自己的个人信息 ===
+function saveMyProfile() {
+  const name = document.getElementById('myNameInput').value.trim();
+  const wechatId = document.getElementById('myIdInput').value.trim();
+  const signature = document.getElementById('mySigInput').value.trim();
+
+  if (!name) return alert('名称不能为空！');
+
+  myProfile.name = name;
+  myProfile.wechatId = wechatId;
+  myProfile.signature = signature;
+  myProfile.avatar = tempMyAvatarBase64;
+
+  localStorage.setItem('my_profile', JSON.stringify(myProfile));
+  updateMyProfileDisplay();
+  
+  // 必须重新渲染聊天记录，以便头像立即生效
+  if (currentContactId) renderMessages();
+  
+  openView('wechatView');
+}
+
+
 function inputPasscode(num) {
   if (currentPasscode.length < 4) {
       currentPasscode += num;
@@ -96,10 +199,7 @@ function openView(viewId) {
      updateSendButtonState();
   }
   if (viewId === 'worldBookMainView') renderWorldBooks();
-  
-  if (viewId === 'settingsView') {
-      updatePasscodeHint();
-  }
+  if (viewId === 'settingsView') updatePasscodeHint();
 }
 
 function switchTab(tabName) {
@@ -140,6 +240,9 @@ function switchTab(tabName) {
     titleEl.innerText = '我';
     actionBtn.style.opacity = '0'; 
     actionBtn.onclick = null;
+    
+    // 每次切换到“我”页面时刷新个人信息显示
+    updateMyProfileDisplay();
   }
 }
 
