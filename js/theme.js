@@ -11,16 +11,16 @@ function loadTheme() {
   applyThemeIcons(savedIcons);
 }
 
-// 锁屏壁纸功能
+// === 锁屏背景图加载 ===
 function applyLockWallpaper(base64) {
-  const lockScreen = document.getElementById('lockScreen');
+  const lockBg = document.getElementById('lockBg'); // 靶向到底部的背景层
   const preview = document.getElementById('lockWpPreview');
   const placeholder = document.getElementById('lockWpPlaceholder');
   if (base64) {
-    lockScreen.style.background = `url(${base64}) no-repeat center center / cover`;
+    lockBg.style.background = `url(${base64})`;
     if(preview) { preview.src = base64; preview.style.display = 'block'; placeholder.style.display = 'none'; }
   } else {
-    lockScreen.style.background = 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)';
+    lockBg.style.background = 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)';
     if(preview) { preview.src = ''; preview.style.display = 'none'; placeholder.style.display = 'block'; }
   }
 }
@@ -62,7 +62,6 @@ function resetLockWallpaper() {
   applyLockWallpaper(null);
 }
 
-// 桌面壁纸功能
 function applyThemeWallpaper(base64) {
   const desktop = document.getElementById('desktop');
   const preview = document.getElementById('wallpaperPreview');
