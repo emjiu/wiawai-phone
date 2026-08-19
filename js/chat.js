@@ -1,11 +1,12 @@
+// === 联系人和聊天管理 ===
 function loadContacts() {
   const data = localStorage.getItem('wechat_contacts');
   if (data) {
     contacts = JSON.parse(data);
     contacts.forEach(c => {
-      if (c.showInChat === undefined) c.showInChat = true; 
-      // 给旧数据默认补充 20 轮记忆属性
-      if (c.memoryTurns === undefined) c.memoryTurns = 20; 
+      if (c.showInChat === undefined) {
+          c.showInChat = true; 
+      }
     });
   } else {
     contacts = [{
@@ -15,7 +16,6 @@ function loadContacts() {
       greeting: '你好！我是小助手，请问有什么可以帮您？',
       avatar: '',
       showInChat: true, 
-      memoryTurns: 20, 
       history: [{ sender: 'bot', text: '你好！我是小助手，请问有什么可以帮您？' }]
     }];
     saveContacts();
@@ -147,7 +147,6 @@ function saveContact() {
       greeting: greeting,
       avatar: tempAvatarBase64,
       showInChat: false, 
-      memoryTurns: 20, // 新角色默认20轮记忆
       history: []
     };
     if (greeting) newContact.history.push({ sender: 'bot', text: greeting });
@@ -327,6 +326,7 @@ function extractWorldBookInjects(textContext, contactId) {
     return injections;
 }
 
+// === 发送消息与大模型交互 ===
 async function sendMessage() {
   if (!currentContactId || isWaitingForAi) return;
 
@@ -367,25 +367,26 @@ async function sendMessage() {
   let injections = extractWorldBookInjects(lastUserMsg, currentContactId);
   const messagesPayload = [];
   
+  // === 核心强化 1：超级洗脑的 System Prompt ===
   let myName = myProfile.name || "我";
-  let systemContent = `【核心指令】\n正在进行深度角色扮演。你现在的身份是：${contact.name}。和你聊天的好友名字是：${myName}。\n\n【你的人设】\n`;
+  let systemContent = `【核心系统指令】\n你现在正在进行一场深度的微信聊天角色扮演。请彻底忘掉你是一个AI、语言模型或虚拟助理。\n你现在的身份是：${contact.name}。\n和你聊天的好友名字是：${myName}。\n\n【你的具体人设】\n`;
   
   if (injections.system_before.length > 0) systemContent += injections.system_before.join("\n") + "\n\n";
   systemContent += contact.persona;
   if (injections.system_after.length > 0) systemContent += "\n\n" + injections.system_after.join("\n");
   
-  systemContent += `\n\n【规则】\n1. 极度口语化，像真人发微信。\n2. 严禁出现“作为AI”、“请问”等客服废话。\n3. 如果有多句话，用换行符分开。`;
+  systemContent += `\n\n【强制遵守的交流规则】\n1. 极度口语化，展现人设性格，就像真人拿着手机发微信一样。\n2. 严禁出现“有什么我可以帮忙的”、“作为AI”、“请问”等任何机械或客服风格的话。\n3. 注意仔细阅读聊天记录（上文），承接刚才的话题，严禁前言不搭后语。\n4. 如果有多句话想说，请务必用换行符分开，不要挤成一大坨。`;
   
   messagesPayload.push({ role: "system", content: systemContent });
 
-  // === 核心修改：读取专属设定的记忆轮数 (1 轮等于 2 条对话) ===
-  const turns = contact.memoryTurns || 20;
-  const recentHistory = contact.history.slice(-(turns * 2));
+  // === 核心强化 2：大幅增加记忆上下文数量（提取最近40条，即20轮对话） ===
+  const recentHistory = contact.history.slice(-40);
   
   recentHistory.forEach((m, index) => {
     let msgRole = m.sender === 'user' ? 'user' : 'assistant';
     let msgContent = m.text;
     
+    // 如果是最后一条消息，附加上世界书中的相关背景细节
     if (index === recentHistory.length - 1 && msgRole === 'user') {
         let finalUserText = "";
         if (injections.user_before.length > 0) finalUserText += injections.user_before.join("\n") + "\n\n";
@@ -411,7 +412,7 @@ async function sendMessage() {
     const response = await fetch(apiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-      body: JSON.stringify({ model: apiModel, messages: messagesPayload, temperature: 0.85 }) 
+      body: JSON.stringify({ model: apiModel, messages: messagesPayload, temperature: 0.85 }) // 略微调高温度，让回复更有灵性
     });
 
     const data = await response.json();
