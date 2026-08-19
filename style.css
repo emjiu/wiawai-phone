@@ -63,11 +63,9 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .form-group label { display: block; font-size: 14px; color: #333; margin-bottom: 6px; font-weight: 600; }
 .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 16px; outline: none; background: #fff; }
 .form-group textarea { height: 80px; resize: vertical; }
-
 .submit-btn { width: 100%; background: #000; color: white; border: none; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; text-align: center; }
 .chat-btn { width: 100%; background: #333; color: white; border: none; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 5px; }
 .delete-btn { width: 100%; background: #fff; color: #000; border: 1px solid #000; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 5px; text-align: center; }
-
 .avatar-uploader { width: 80px; height: 80px; border-radius: 8px; background: #e5e5e5; display: flex; justify-content: center; align-items: center; cursor: pointer; overflow: hidden; border: 1px dashed #ccc; margin-bottom: 5px; }
 .avatar-uploader img { width: 100%; height: 100%; object-fit: cover; }
 .avatar-uploader span { font-size: 12px; color: #888; }
@@ -75,7 +73,6 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .icon-edit-item { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
 .icon-preview { width: 50px; height: 50px; border-radius: 12px; display: flex; justify-content: center; align-items: center; color: white; margin-bottom: 5px; overflow: hidden; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); }
 .icon-edit-item span { font-size: 12px; color: #333; font-weight: 500; }
-
 input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important; letter-spacing: 3px; }
 .password-wrapper { position: relative; width: 100%; }
 .password-wrapper input { padding-right: 50px !important; }
@@ -140,7 +137,6 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .moments-feed { padding: 40px 0 20px; display: flex; flex-direction: column; }
 .moment-item { display: flex; gap: 12px; padding: 15px; border-bottom: 1px solid #f0f0f0; }
 .moment-avatar { width: 42px; height: 42px; border-radius: 6px; background: #000; color: #fff; display: flex; justify-content: center; align-items: center; font-weight: bold; overflow: hidden; flex-shrink: 0; }
-/* 核心修改：确保 moment-body 的宽度，防止内部绝对定位元素被切断 */
 .moment-body { flex: 1; min-width: 0; position: relative; }
 .moment-name { color: #576b95; font-size: 16px; font-weight: 600; margin-bottom: 4px; }
 .moment-text { font-size: 15px; color: #000; margin-bottom: 8px; word-break: break-all; white-space: pre-wrap; line-height: 1.5; }
@@ -154,8 +150,6 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .moment-delete-icon:active svg { stroke: #333; }
 .moment-interact-btn { width: 32px; height: 20px; background: #f0f0f0; border-radius: 4px; display: flex; justify-content: center; align-items: center; cursor: pointer; }
 .moment-interact-btn circle { fill: #576b95; }
-
-/* 核心修改：弹窗层级调高，防止遮盖 */
 .moment-menu { position: absolute; right: 40px; top: -8px; background: #4c5154; border-radius: 4px; display: flex; overflow: hidden; width: 0; opacity: 0; transition: width 0.2s, opacity 0.2s; white-space: nowrap; z-index: 99;}
 .moment-menu.show { width: 140px; opacity: 1; }
 .moment-menu-item { flex: 1; display: flex; justify-content: center; align-items: center; color: white; font-size: 13px; padding: 10px 0; cursor: pointer; gap: 5px; }
@@ -179,10 +173,16 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .moment-comment-bar input { flex: 1; height: 36px; border: 1px solid #ddd; border-radius: 4px; padding: 0 10px; font-size: 15px; outline: none; }
 .moment-comment-bar button { background: #07c160; color: white; border: none; border-radius: 4px; padding: 0 15px; height: 36px; font-size: 15px; cursor: pointer; }
 
-/* 优美的垂直滚动列表 (控制台用) */
 .bot-scroll-list { max-height: 180px; overflow-y: auto; background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 5px 0; }
 .bot-scroll-item { display: flex; align-items: center; padding: 10px 15px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
 .bot-scroll-item:last-child { border-bottom: none; }
 .bot-scroll-item:active { background: #f9f9f9; }
 .bot-scroll-item input[type="checkbox"] { margin-right: 12px; width: 18px; height: 18px; accent-color: #07c160; pointer-events: none; }
 .bot-scroll-item-name { font-size: 15px; color: #333; }
+
+/* === 核心新增：朋友圈点赞、评论气泡缓慢滑入的动画 === */
+@keyframes fadeInDown {
+    0% { opacity: 0; transform: translateY(-8px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+.animate-pop { animation: fadeInDown 0.3s ease-out forwards; }
