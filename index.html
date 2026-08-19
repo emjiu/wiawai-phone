@@ -13,7 +13,7 @@
 <body>
 
 <div id="app">
-  <!-- 锁屏 -->
+  <!-- === 锁屏界面 === -->
   <div id="lockScreen" class="lock-screen-overlay">
     <div id="lockBg" class="lock-bg"></div> 
     <div id="lockMain" class="lock-content-main">
@@ -89,12 +89,12 @@
       <div style="opacity: 0;">空</div>
     </div>
     <div class="form-container" style="overflow-y: auto;">
-      <div class="form-group"><label>🔒 锁屏壁纸</label><div style="display: flex; gap: 15px; align-items: flex-end;"><div class="avatar-uploader" style="width: 100px; height: 160px; border-radius: 12px;" onclick="document.getElementById('lockWpInput').click()"><img id="lockWpPreview" src="" style="display: none;"><span id="lockWpPlaceholder">点击选图</span></div><button class="delete-btn" style="padding: 8px 12px; font-size: 14px; margin-bottom: 5px;" onclick="resetLockWallpaper()">恢复默认</button></div><input type="file" id="lockWpInput" accept="image/*" style="display:none;" onchange="uploadLockWallpaper(event)"></div><hr style="border:0; border-top:1px dashed #ccc;">
-      <div class="form-group"><label>🎨 桌面壁纸</label><div style="display: flex; gap: 15px; align-items: flex-end;"><div class="avatar-uploader" style="width: 100px; height: 160px; border-radius: 12px;" onclick="document.getElementById('wallpaperInput').click()"><img id="wallpaperPreview" src="" style="display: none;"><span id="wallpaperPlaceholder">点击选图</span></div><button class="delete-btn" style="padding: 8px 12px; font-size: 14px; margin-bottom: 5px;" onclick="resetThemeWallpaper()">恢复默认</button></div><input type="file" id="wallpaperInput" accept="image/*" style="display:none;" onchange="uploadThemeWallpaper(event)"></div><hr style="border:0; border-top:1px dashed #ccc;">
-      <div class="form-group"><label>🔤 全局字体</label><input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" onchange="uploadThemeFont(event)" style="font-size: 14px;"><div style="font-size:12px; color:#000; margin-top:4px; line-height: 1.4;">✅ 已启用高性能数据库，支持任意大小字体。</div><button class="delete-btn" style="padding: 8px 12px; font-size: 14px;" onclick="resetThemeFont()">恢复默认字体</button></div><hr style="border:0; border-top:1px dashed #ccc;">
+      <div class="form-group"><label>锁屏壁纸</label><div style="display: flex; gap: 15px; align-items: flex-end;"><div class="avatar-uploader" style="width: 100px; height: 160px; border-radius: 12px;" onclick="document.getElementById('lockWpInput').click()"><img id="lockWpPreview" src="" style="display: none;"><span id="lockWpPlaceholder">点击选图</span></div><button class="delete-btn" style="padding: 8px 12px; font-size: 14px; margin-bottom: 5px;" onclick="resetLockWallpaper()">恢复默认</button></div><input type="file" id="lockWpInput" accept="image/*" style="display:none;" onchange="uploadLockWallpaper(event)"></div><hr style="border:0; border-top:1px dashed #ccc;">
+      <div class="form-group"><label>桌面壁纸</label><div style="display: flex; gap: 15px; align-items: flex-end;"><div class="avatar-uploader" style="width: 100px; height: 160px; border-radius: 12px;" onclick="document.getElementById('wallpaperInput').click()"><img id="wallpaperPreview" src="" style="display: none;"><span id="wallpaperPlaceholder">点击选图</span></div><button class="delete-btn" style="padding: 8px 12px; font-size: 14px; margin-bottom: 5px;" onclick="resetThemeWallpaper()">恢复默认</button></div><input type="file" id="wallpaperInput" accept="image/*" style="display:none;" onchange="uploadThemeWallpaper(event)"></div><hr style="border:0; border-top:1px dashed #ccc;">
+      <div class="form-group"><label>全局字体</label><input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" onchange="uploadThemeFont(event)" style="font-size: 14px;"><div style="font-size:12px; color:#000; margin-top:4px; line-height: 1.4;">已启用高性能数据库，支持任意大小字体。</div><button class="delete-btn" style="padding: 8px 12px; font-size: 14px;" onclick="resetThemeFont()">恢复默认字体</button></div><hr style="border:0; border-top:1px dashed #ccc;">
       
       <div class="form-group">
-        <label>📱 自定义应用图标</label>
+        <label>自定义应用图标</label>
         <div style="font-size:12px; color:#888; margin-bottom: 8px;">点击下方图标即可替换图片：</div>
         <div class="icon-list-grid">
           <div class="icon-edit-item" onclick="document.getElementById('iconInputWechat').click()">
@@ -131,21 +131,32 @@
   <div id="selectContactView" class="view"><div class="nav-bar"><div class="back-btn" onclick="openView('wechatView')">取消</div><div class="title">选择联系人</div><div style="opacity: 0;">空</div></div><div class="tab-content" id="selectContactListContainer"></div></div>
   <div id="contactFormView" class="view"><div class="nav-bar"><div class="back-btn" onclick="openView('wechatView')">取消</div><div class="title" id="contactFormTitle">添加新角色</div><div class="action-btn" style="opacity: 0;">空</div></div><div class="form-container"><div class="form-group" style="display: flex; flex-direction: column; align-items: center;"><div class="avatar-uploader" onclick="document.getElementById('avatarInput').click()"><img id="avatarPreview" src="" style="display: none;"><span id="avatarPlaceholder">相册选头像</span></div><input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)"></div><div class="form-group"><label>角色名字</label><input type="text" id="formContactName" placeholder="例如：猫娘、诸葛亮"></div><div class="form-group"><label>角色人设 / System Prompt</label><textarea id="formContactPersona" placeholder="设定角色的说话风格、性格、背景。"></textarea></div><div class="form-group"><label>自定义开场白 (选填)</label><textarea id="formContactGreeting" placeholder="例如：主人，您回来啦！"></textarea></div><button class="submit-btn" onclick="saveContact()" id="saveContactBtn">保存联系人</button><button class="chat-btn" onclick="goToChatFromForm()" id="goChatBtn" style="display: none;">发消息</button><button class="delete-btn" onclick="deleteContact()" id="deleteContactBtn" style="display: none;">删除联系人</button></div></div>
   <div id="worldBookMainView" class="view"><div class="nav-bar"><div class="back-btn" onclick="openView('desktop')">＜ 桌面</div><div class="title">世界书</div><div class="action-btn" onclick="openWorldBookForm()">＋添加</div></div><div class="tab-content" id="wbListContainer"></div></div>
-  <div id="worldBookFormView" class="view"><div class="nav-bar"><div class="back-btn" onclick="openView('worldBookMainView')">取消</div><div class="title" id="wbFormTitle">添加词条</div><div class="action-btn" style="opacity: 0;">空</div></div><div class="form-container"><div class="form-group"><label>作用范围 (挂载给指定 AI)</label><select id="formWbBindContact"></select></div><div class="form-group"><label>触发方式</label><select id="formWbTriggerMode" onchange="toggleWbTriggerMode()"><option value="keyword">关键词触发 (需要输入关键词)</option><option value="always">一直激活 (常驻注入设定)</option></select></div><div class="form-group" id="wbKeywordGroup"><label>触发关键词（多个用逗号隔开）</label><input type="text" id="formWbKeywords" placeholder="例: 魔法,魔杖,霍格沃茨"></div><div class="form-group"><label>插入内容 (注入到 Prompt 中的文本)</label><textarea id="formWbContent" placeholder="设定关于这些词的世界观细节..."></textarea></div><div class="form-group"><label>注入位置</label><select id="formWbPosition"><option value="system_before">系统提示词 (System) 前</option><option value="system_after" selected>系统提示词 (System) 后</option><option value="user_before">用户最后一条消息 (User) 前</option><option value="user_after">用户最后一条消息 (User) 后</option></select></div><button class="submit-btn" onclick="saveWorldBook()">保存词条</button><button class="delete-btn" onclick="deleteWorldBook()" id="deleteWbBtn" style="display: none;">删除词条</button></div></div>
+  <div id="worldBookFormView" class="view"><div class="nav-bar"><div class="back-btn" onclick="openView('worldBookMainView')">取消</div><div class="title" id="wbFormTitle">添加词条</div><div class="action-btn" style="opacity: 0;">空</div></div><div class="form-container"><div class="form-group"><label>作用范围 (挂载给指定 AI)</label><select id="formWbBindContact"></select></div><div class="form-group"><label>触发方式</label><select id="formWbTriggerMode" onchange="toggleWbTriggerMode()"><option value="keyword">关键词触发</option><option value="always">一直激活</option></select></div><div class="form-group" id="wbKeywordGroup"><label>触发关键词</label><input type="text" id="formWbKeywords" placeholder="例: 魔法,魔杖"></div><div class="form-group"><label>插入内容</label><textarea id="formWbContent" placeholder="设定细节..."></textarea></div><div class="form-group"><label>注入位置</label><select id="formWbPosition"><option value="system_before">系统提示词 前</option><option value="system_after" selected>系统提示词 后</option><option value="user_before">用户最后一条消息 前</option><option value="user_after">用户最后一条消息 后</option></select></div><button class="submit-btn" onclick="saveWorldBook()">保存词条</button><button class="delete-btn" onclick="deleteWorldBook()" id="deleteWbBtn" style="display: none;">删除词条</button></div></div>
   <div id="chatRoom" class="view"><div class="nav-bar"><div class="back-btn" onclick="openView('wechatView')">＜ 返回</div><div class="title"><span id="chatRoomTitle">聊天</span><span id="typingStatus" class="typing-status">正在输入...</span></div><div style="width: 50px;"></div></div><div class="chat-history" id="chatHistory"></div><div class="chat-input-area"><textarea id="msgInput" rows="1" placeholder="发送消息..."></textarea><button class="send-btn" id="sendMsgBtn" onclick="sendMessage()">发送</button></div></div>
   
   <div id="settingsView" class="view">
     <div class="nav-bar"><div class="back-btn" onclick="openView('desktop')">＜ 桌面</div><div class="title">API 设置</div><div style="opacity: 0;">空</div></div>
     <div class="form-container" style="overflow-y: auto;">
-      <div class="form-group"><label>API Key (密钥)</label><div class="password-wrapper"><input type="password" id="apiKeyInput" placeholder="填入 API Key"><span class="toggle-eye" id="apiKeyEye" onclick="toggleApiKeyVisibility()">👁️</span></div></div>
+      <div class="form-group">
+        <label>API Key (密钥)</label>
+        <div class="password-wrapper">
+          <input type="password" id="apiKeyInput" placeholder="填入 API Key">
+          <!-- 核心修改：将小眼睛换成了线条 SVG -->
+          <span class="toggle-eye" id="apiKeyEye" onclick="toggleApiKeyVisibility()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </span>
+        </div>
+      </div>
       <div class="form-group"><label>API 基础地址</label><input type="text" id="apiUrlInput" placeholder="例如: https://api.openai.com/v1"></div>
       <hr style="border:0; border-top:1px dashed #ccc; margin: 5px 0;">
       <div class="form-group"><label>选择对话模型</label><div style="display: flex; gap: 8px;"><select id="apiModelInput" style="flex: 1;"><option value="">请先点击右侧获取列表</option></select><button onclick="fetchModels()" style="background: #000; color: white; border: none; border-radius: 6px; padding: 0 12px; cursor: pointer; white-space: nowrap;">获取列表</button></div></div>
       <div id="statusInfo" style="font-size: 13px; color: #666; line-height: 1.4; text-align: center; padding: 8px; border-radius: 4px; background: #f0f0f0; display: none;"></div>
-      <button class="submit-btn" onclick="saveSettings()" style="margin-top: 10px;">✅ 保存系统配置</button>
+      <!-- 核心修改：去除了 ✅ Emoji -->
+      <button class="submit-btn" onclick="saveSettings()" style="margin-top: 10px;">保存系统配置</button>
       <hr style="border:0; border-top:1px dashed #ccc; margin: 5px 0;">
       <div class="form-group">
-        <label>🔒 锁屏密码设置</label>
+        <!-- 核心修改：去除了 🔒 Emoji -->
+        <label>锁屏密码设置</label>
         <input type="password" id="oldPasscode" placeholder="原密码 (初始默认 0000)" maxlength="4">
         <input type="password" id="newPasscode" placeholder="新密码 (4位数字)" maxlength="4" style="margin-top:5px;">
         <button class="delete-btn" style="padding: 8px 12px; font-size: 14px; margin-top:5px;" onclick="changePasscode()">确认修改密码</button>
