@@ -61,7 +61,6 @@ function verifyPasscode() {
   }
 }
 
-// === 核心修改：动态更新设置页面的密码提示 ===
 function updatePasscodeHint() {
   const hintEl = document.getElementById('currentPasscodeHint');
   if (hintEl) {
@@ -81,7 +80,7 @@ function changePasscode() {
   alert('锁屏密码修改成功！');
   document.getElementById('oldPasscode').value = '';
   document.getElementById('newPasscode').value = '';
-  updatePasscodeHint(); // 修改成功后立刻刷新显示
+  updatePasscodeHint(); 
 }
 
 function openView(viewId) {
@@ -98,33 +97,50 @@ function openView(viewId) {
   }
   if (viewId === 'worldBookMainView') renderWorldBooks();
   
-  // 核心修改：进入设置页面时，刷新展示密码
   if (viewId === 'settingsView') {
       updatePasscodeHint();
   }
 }
 
+// === 核心修改：支持 4 个底部 Tab 切换 ===
 function switchTab(tabName) {
   const tabs = document.querySelectorAll('.tab-item');
   tabs.forEach(t => t.classList.remove('active'));
+  
+  const allContents = ['tabChats', 'tabContacts', 'tabMoments', 'tabMe'];
+  allContents.forEach(id => document.getElementById(id).style.display = 'none');
+  
   const actionBtn = document.getElementById('wechatActionBtn');
+  const titleEl = document.getElementById('wechatTitle');
   
   if (tabName === 'chats') {
     tabs[0].classList.add('active');
     document.getElementById('tabChats').style.display = 'block';
-    document.getElementById('tabContacts').style.display = 'none';
-    document.getElementById('wechatTitle').innerText = '微信';
+    titleEl.innerText = '微信';
     actionBtn.innerText = '＋聊天';
+    actionBtn.style.opacity = '1';
     actionBtn.onclick = openSelectContactView;
     renderChats();
-  } else {
+  } else if (tabName === 'contacts') {
     tabs[1].classList.add('active');
-    document.getElementById('tabChats').style.display = 'none';
     document.getElementById('tabContacts').style.display = 'block';
-    document.getElementById('wechatTitle').innerText = '通讯录';
+    titleEl.innerText = '通讯录';
     actionBtn.innerText = '＋添加';
+    actionBtn.style.opacity = '1';
     actionBtn.onclick = () => openContactForm();
     renderContacts();
+  } else if (tabName === 'moments') {
+    tabs[2].classList.add('active');
+    document.getElementById('tabMoments').style.display = 'block';
+    titleEl.innerText = '发现';
+    actionBtn.style.opacity = '0'; // 隐藏按钮
+    actionBtn.onclick = null;
+  } else if (tabName === 'me') {
+    tabs[3].classList.add('active');
+    document.getElementById('tabMe').style.display = 'block';
+    titleEl.innerText = '我';
+    actionBtn.style.opacity = '0'; // 隐藏按钮
+    actionBtn.onclick = null;
   }
 }
 
@@ -226,26 +242,5 @@ async function fetchModels() {
   } catch (error) {
     showStatus(`❌ 获取失败: ${error.message}`, '#000');
     selectEl.innerHTML = '<option value="">获取失败</option>';
-  }
-}
-
-function updateSendButtonState() {
-  const btn = document.getElementById('sendMsgBtn');
-  const input = document.getElementById('msgInput');
-  if (isWaitingForAi) {
-    btn.innerText = '生成回复';
-    input.value = '';
-    input.placeholder = '点击右侧按钮生成AI回复...';
-    input.disabled = true;
-    btn.style.backgroundColor = '#333'; 
-  } else {
-    btn.innerText = '发送';
-    input.placeholder = '发送消息...';
-    input.disabled = false;
-    btn.style.backgroundColor = '#000'; 
-    
-    if (document.getElementById('chatRoom').classList.contains('active')) {
-        input.focus();
-    }
   }
 }
