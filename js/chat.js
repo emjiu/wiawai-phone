@@ -3,7 +3,6 @@ function loadContacts() {
   const data = localStorage.getItem('wechat_contacts');
   if (data) {
     contacts = JSON.parse(data);
-    // 兼容老数据：给以前添加的联系人默认补上显示在聊天列表的标记
     contacts.forEach(c => {
       if (c.showInChat === undefined) {
           c.showInChat = true; 
@@ -16,7 +15,7 @@ function loadContacts() {
       persona: '你是一个热心的AI助理，用简短友好的语言回答问题。',
       greeting: '你好！我是小助手，请问有什么可以帮您？',
       avatar: '',
-      showInChat: true, // 默认的小助手直接显示在聊天列表
+      showInChat: true, 
       history: [{ sender: 'bot', text: '你好！我是小助手，请问有什么可以帮您？' }]
     }];
     saveContacts();
@@ -35,12 +34,9 @@ function openSelectContactView() {
     item.className = 'list-item';
     
     item.onclick = () => {
-        // === 核心修改：点击选中后，将其加入聊天列表，然后退回到聊天主界面 ===
         const target = contacts.find(x => x.id === c.id);
         target.showInChat = true;
         saveContacts();
-        
-        // 渲染主列表并返回，不直接进去聊天
         renderChats();
         openView('wechatView');
     };
@@ -135,7 +131,7 @@ function saveContact() {
   const persona = document.getElementById('formContactPersona').value.trim();
   const greeting = document.getElementById('formContactGreeting').value.trim();
 
-  if (!name || !persona) return alert('请填写名字和人设！');
+  if (!name || !persona) return alert('请填写名字和人设');
 
   if (editingContactId) {
     const c = contacts.find(x => x.id === editingContactId);
@@ -344,7 +340,7 @@ async function sendMessage() {
   const apiModel = localStorage.getItem('apiModel');
 
   if (!apiUrl || !apiModel) {
-    alert('请先在桌面【设置】中配置 API 接口和选择模型！');
+    alert('请先在桌面【设置】中配置 API 接口和选择模型');
     return;
   }
 
@@ -428,7 +424,7 @@ async function sendMessage() {
     }
     
   } catch (error) {
-    contact.history.push({ sender: 'bot', text: `❌ 出错了: ${error.message}` });
+    contact.history.push({ sender: 'bot', text: `出错了: ${error.message}` });
     saveContacts();
     renderMessages();
   } finally {
