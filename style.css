@@ -79,6 +79,7 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .icon-edit-item { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
 .icon-preview { width: 50px; height: 50px; border-radius: 12px; display: flex; justify-content: center; align-items: center; color: white; margin-bottom: 5px; overflow: hidden; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); }
 .icon-edit-item span { font-size: 12px; color: #333; font-weight: 500; }
+
 input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important; letter-spacing: 3px; }
 .password-wrapper { position: relative; width: 100%; }
 .password-wrapper input { padding-right: 50px !important; }
@@ -96,79 +97,38 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .theme-entry-chevron { transition: transform 0.2s; }
 
 
-/* === 通知中心 / 锁屏底座样式 === */
-.nc-trigger { position: absolute; top: 0; left: 0; width: 100%; height: 35px; z-index: 9999; }
-.lock-screen-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 999; overflow: hidden; background-color: transparent; }
-/* 只有真正非 NC 模式（纯锁屏）时，才让底层防穿透显黑，否则全透明跟随滑动 */
-.lock-screen-overlay:not(.nc-mode) { background-color: #000; }
-.lock-screen-overlay.unlocked { transform: translateY(-100%); }
+/* === 核心新增：通知中心与堆叠消息 === */
+.nc-trigger { position: absolute; top: 0; left: 0; width: 100%; height: 30px; z-index: 9998; }
+.notification-list { margin-top: 30px; width: 92%; margin-left: 4%; display: flex; flex-direction: column; gap: 12px; max-height: 60vh; overflow-y: auto; }
+.notification-item { background: rgba(255, 255, 255, 0.65); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); border-radius: 20px; padding: 12px 16px; display: flex; gap: 12px; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+.notif-icon { width: 42px; height: 42px; border-radius: 10px; overflow: hidden; flex-shrink: 0; }
+.notif-content { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 3px; }
+.notif-header { display: flex; justify-content: space-between; align-items: center; }
+.notif-title { font-size: 15px; font-weight: 600; color: #000; }
+.notif-time { font-size: 12px; color: #666; }
+.notif-desc { font-size: 14px; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* === 锁屏/通知中心复用样式 === */
+.lock-screen-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 999; overflow: hidden; transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); background-color: #000; }
+.lock-screen-overlay.unlocked { transform: translateY(-100%); }
 .lock-bg { position: absolute; top: -10%; left: -10%; width: 120%; height: 120%; background: linear-gradient(135deg, #2c3e50 0%, #000000 100%); background-size: cover !important; background-position: center !important; z-index: 1; transition: filter 0.4s ease, transform 0.4s ease; transform: translateZ(0); }
 .lock-bg::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); background: rgba(0, 0, 0, 0); transition: backdrop-filter 0.4s ease, -webkit-backdrop-filter 0.4s ease, background 0.4s ease; z-index: 2; }
 .lock-screen-overlay.show-passcode .lock-bg { transform: scale(1.05); }
 .lock-screen-overlay.show-passcode .lock-bg::after { backdrop-filter: blur(35px); -webkit-backdrop-filter: blur(35px); background: rgba(0, 0, 0, 0.45); }
 
-/* 下拉菜单模式，自带微模糊且无需密码 */
-.lock-screen-overlay.nc-mode .lock-bg::after { backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); background: rgba(0, 0, 0, 0.25); }
+/* 如果是通知中心模式，下拉背景自带微小模糊，无需密码解锁 */
+.lock-screen-overlay.nc-mode .lock-bg::after { backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); background: rgba(0, 0, 0, 0.2); }
 .lock-screen-overlay.nc-mode #swipeText::before { content: "向上滑动关闭"; display: block; }
-.lock-screen-overlay.nc-mode #swipeText { font-size: 0; }
+.lock-screen-overlay.nc-mode #swipeText { font-size: 0; } /* 隐藏原来的文字 */
 
 .lock-content-main { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 3; display: flex; flex-direction: column; justify-content: space-between; transition: opacity 0.3s ease, transform 0.4s ease; }
 .lock-screen-overlay.show-passcode .lock-content-main { opacity: 0; transform: translateY(-30px); pointer-events: none; }
-
-/* 核心优化：去掉臃肿的阴影渲染，改细字体 */
-.lock-top { margin-top: 10vh; display: flex; flex-direction: column; align-items: center; color: white; width: 100%; text-shadow: none; }
+.lock-top { margin-top: 12vh; display: flex; flex-direction: column; align-items: center; color: white; text-shadow: 0 1px 4px rgba(0,0,0,0.3); width: 100%; }
 #lockIcon { margin-bottom: 8px; display: flex; justify-content: center; align-items: center; }
 #lockIcon svg { transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
 .unlocked-shake { transform: scale(1.15) translateY(-3px); }
-.lock-time { font-size: 75px; font-weight: 300; line-height: 1; letter-spacing: 1px; color: #fff; }
-.lock-date { font-size: 18px; margin-top: 10px; font-weight: 500; letter-spacing: 1px; color: #fff; }
-
-
-/* === 核心新增：通知堆叠卡片与滑动删除的绝美动画 === */
-@keyframes notifPopUp {
-    0% { opacity: 0; transform: translateY(30px) scale(0.9); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-.notification-list { margin-top: 25px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0; z-index: 10; padding-bottom: 20px;}
-.notification-item-wrapper { 
-    width: 92%; position: relative; 
-    transition: margin-top 0.4s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s, transform 0.4s cubic-bezier(0.25, 1, 0.5, 1); 
-    animation: notifPopUp 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; 
-    transform-origin: top center; 
-}
-
-/* 红色删除底衬 */
-.notif-delete-bg { 
-    position: absolute; top: 0; right: 0; bottom: 0; width: 100%; background: #ff3b30; 
-    border-radius: 18px; color: white; display: flex; align-items: center; justify-content: flex-end; 
-    padding-right: 25px; z-index: 1; font-weight: 600; font-size: 15px; 
-}
-
-/* 通知卡片本体，滑动的就是它 */
-.notification-item { 
-    background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); 
-    border-radius: 18px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; 
-    box-shadow: 0 4px 20px rgba(0,0,0,0.08); transition: transform 0.3s ease-out; position: relative; z-index: 2;
-}
-
-/* 堆叠时旧消息缩到后面的效果 */
-.notification-list:not(.expanded) .notification-item-wrapper:nth-child(n+2) { margin-top: -65px; transform: scale(0.92); opacity: 0.85; z-index: -1; }
-.notification-list:not(.expanded) .notification-item-wrapper:nth-child(n+3) { margin-top: -65px; transform: scale(0.84); opacity: 0.4; z-index: -2; }
-.notification-list:not(.expanded) .notification-item-wrapper:nth-child(n+4) { opacity: 0; pointer-events: none; margin-top: -65px; z-index: -3;}
-
-/* 点击展开后的平铺效果 */
-.notification-list.expanded .notification-item-wrapper { margin-top: 10px; transform: scale(1); opacity: 1; z-index: 1; }
-.notification-list.expanded .notification-item-wrapper:first-child { margin-top: 0; }
-
-.notif-icon { width: 42px; height: 42px; border-radius: 10px; overflow: hidden; flex-shrink: 0; }
-.notif-content { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 3px; }
-.notif-header { display: flex; justify-content: space-between; align-items: center; }
-.notif-title { font-size: 15px; font-weight: 500; color: #000; }
-.notif-time { font-size: 12px; color: #666; }
-.notif-desc { font-size: 14px; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 400;}
-
-/* 底部密码 */
+.lock-time { font-size: 75px; font-weight: 200; line-height: 1; letter-spacing: 1px; }
+.lock-date { font-size: 18px; margin-top: 10px; font-weight: 400; letter-spacing: 1px; }
 .lock-bottom-hint { padding-bottom: 4vh; cursor: pointer; }
 .swipe-text { text-align: center; color: rgba(255,255,255,0.8); font-size: 13px; margin-bottom: 10px; letter-spacing: 1px; animation: pulse 2.5s infinite; }
 .swipe-bar { width: 130px; height: 5px; background: white; border-radius: 10px; margin: 0 auto; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
@@ -187,17 +147,18 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .key.cancel, .key.delete { background: transparent; backdrop-filter: none; box-shadow: none; font-size: 18px; font-weight: 500; }
 .key.cancel:active, .key.delete:active { background: rgba(255,255,255,0.1); }
 
-/* 朋友圈 */
 .moments-top-bar { position: absolute; top: 0; left: 0; width: 100%; height: 50px; display: flex; justify-content: space-between; align-items: center; padding: 0 15px; z-index: 10; transition: background 0.3s, border-bottom 0.3s; background: transparent; }
 .moments-top-bar .back-btn, .moments-top-bar .action-btn { width: 40px; height: 100%; display: flex; align-items: center; cursor: pointer; }
 .moments-top-bar .action-btn { justify-content: flex-end; }
 .moments-top-bar .title { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 600; font-size: 17px; color: #000; opacity: 0; transition: opacity 0.3s; pointer-events: none;}
+
 .moments-scroll { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow-y: auto; background: #fff; padding-bottom: 50px;}
 .moments-cover { width: 100%; height: 350px; background: #333; position: relative; cursor: pointer; }
 .moments-cover img { width: 100%; height: 100%; object-fit: cover; }
 .moments-user-info { position: absolute; bottom: -20px; right: 15px; display: flex; align-items: flex-end; gap: 15px; }
 .moments-name { color: white; font-size: 18px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,0.5); margin-bottom: 25px; }
 .moments-avatar { width: 70px; height: 70px; border-radius: 8px; overflow: hidden; background: #000; border: 2px solid #fff; display: flex; justify-content: center; align-items: center; color: white; font-size: 24px; font-weight: bold;}
+
 .moments-feed { padding: 40px 0 20px; display: flex; flex-direction: column; }
 .moment-item { display: flex; gap: 12px; padding: 15px; border-bottom: 1px solid #f0f0f0; }
 .moment-avatar { width: 42px; height: 42px; border-radius: 6px; background: #000; color: #fff; display: flex; justify-content: center; align-items: center; font-weight: bold; overflow: hidden; flex-shrink: 0; }
@@ -207,9 +168,12 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .moment-img { max-width: 80%; max-height: 200px; object-fit: cover; border-radius: 4px; margin-bottom: 8px; display: block; }
 .moment-tags-container { margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 8px;}
 .moment-tag { color: #576b95; font-size: 12px; }
+
 .moment-block-icon { margin-left: 6px; color: #ccc; display: flex; align-items: center; }
+
 .moment-time-action { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; position: relative;}
 .moment-time { font-size: 13px; color: #999; display: flex; align-items: center; gap: 10px; }
+
 .moment-delete-icon { cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .moment-delete-icon:active svg { stroke: #333; }
 .moment-interact-btn { width: 32px; height: 20px; background: #f0f0f0; border-radius: 4px; display: flex; justify-content: center; align-items: center; cursor: pointer; }
@@ -219,12 +183,15 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .moment-menu-item { flex: 1; display: flex; justify-content: center; align-items: center; color: white; font-size: 13px; padding: 10px 0; cursor: pointer; gap: 5px; }
 .moment-menu-item:active { background: #333; }
 .moment-menu-divider { width: 1px; background: #3c4043; }
+
 .moment-comments-area { background: #f7f7f7; border-radius: 4px; padding: 8px 10px; margin-top: 10px; }
 .moment-likes { font-size: 13px; color: #576b95; font-weight: bold; margin-bottom: 5px; word-break: break-all; }
 .moment-likes svg { vertical-align: middle; margin-right: 4px; margin-bottom: 2px;}
+
 .moment-comment-line { font-size: 14px; color: #000; line-height: 1.4; margin-bottom: 3px; word-break: break-all; cursor: pointer; }
 .moment-comment-line:active { background: #e5e5e5; }
 .moment-comment-name { color: #576b95; font-weight: bold; }
+
 .moment-img-uploader { width: 80px; height: 80px; background: #f0f0f0; border-radius: 4px; display: flex; justify-content: center; align-items: center; cursor: pointer; overflow: hidden; font-size: 30px; color: #999; }
 .moment-img-uploader img { width: 100%; height: 100%; object-fit: cover; }
 .moment-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; }
@@ -233,9 +200,13 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .moment-comment-bar { position: absolute; bottom: 0; left: 0; width: 100%; padding: 10px 15px; background: #f6f6f6; border-top: 1px solid #e5e5e5; display: flex; gap: 10px; z-index: 100; align-items: center;}
 .moment-comment-bar input { flex: 1; height: 36px; border: 1px solid #ddd; border-radius: 4px; padding: 0 10px; font-size: 15px; outline: none; }
 .moment-comment-bar button { background: #07c160; color: white; border: none; border-radius: 4px; padding: 0 15px; height: 36px; font-size: 15px; cursor: pointer; }
+
 .bot-scroll-list { max-height: 180px; overflow-y: auto; background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 5px 0; }
 .bot-scroll-item { display: flex; align-items: center; padding: 10px 15px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
 .bot-scroll-item:last-child { border-bottom: none; }
 .bot-scroll-item:active { background: #f9f9f9; }
 .bot-scroll-item input[type="checkbox"] { margin-right: 12px; width: 18px; height: 18px; accent-color: #07c160; pointer-events: none; }
 .bot-scroll-item-name { font-size: 15px; color: #333; }
+
+@keyframes fadeInDown { 0% { opacity: 0; transform: translateY(-8px); } 100% { opacity: 1; transform: translateY(0); } }
+.animate-pop { animation: fadeInDown 0.3s ease-out forwards; }
