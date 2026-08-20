@@ -49,7 +49,6 @@ function openSelectContactView() {
     
     const info = document.createElement('div');
     info.className = 'info';
-    // 核心修改：选择列表显示备注名（如有）
     const displayName = c.remark || c.name;
     info.innerHTML = `<div class="name">${displayName}</div><div class="desc">${c.persona}</div>`;
     
@@ -194,7 +193,6 @@ function renderContacts() {
     const info = document.createElement('div');
     info.className = 'info';
     
-    // 核心修改：联系人列表优先展示备注名
     const displayName = c.remark || c.name;
     info.innerHTML = `<div class="name">${displayName}</div><div class="desc">${c.persona}</div>`;
     item.appendChild(avatar);
@@ -227,7 +225,6 @@ function renderChats() {
     const info = document.createElement('div');
     info.className = 'info';
     
-    // 核心修改：聊天列表优先展示备注名
     const displayName = c.remark || c.name;
     info.innerHTML = `<div class="name">${displayName}</div><div class="desc">${lastMsg}</div>`;
     item.appendChild(avatar);
@@ -236,7 +233,6 @@ function renderChats() {
   });
 }
 
-// === 核心新增：打开单个 AI 聊天设置页面 ===
 function openChatSettingsView() {
     const contact = contacts.find(c => c.id === currentContactId);
     if (!contact) return;
@@ -245,7 +241,6 @@ function openChatSettingsView() {
     openView('chatSettingsView');
 }
 
-// === 核心新增：保存设置（备注名与记忆轮数） ===
 function saveChatSettings() {
     const contact = contacts.find(c => c.id === currentContactId);
     if (!contact) return;
@@ -263,13 +258,11 @@ function saveChatSettings() {
 
 function openChatRoom(contactId) {
   currentContactId = contactId;
-  isWaitingForAi = false;
   
   document.getElementById('msgInput').value = '';
   updateSendButtonState();
   
   const contact = contacts.find(c => c.id === contactId);
-  // 核心修改：聊天顶部标题显示为备注名
   document.getElementById('chatRoomTitle').innerText = contact.remark || contact.name; 
   renderMessages();
   openView('chatRoom');
@@ -313,12 +306,15 @@ function renderMessages() {
   historyContainer.scrollTop = historyContainer.scrollHeight;
 }
 
+// === 核心修改：动态适应单个角色的等待状态 ===
 function updateSendButtonState() {
   const btn = document.getElementById('sendMsgBtn');
   const input = document.getElementById('msgInput');
   const text = input.value.trim();
   
-  if (isWaitingForAi) {
+  const isGenerating = window.generatingContacts.has(currentContactId);
+  
+  if (isGenerating) {
     btn.innerText = '生成中...';
     input.disabled = true;
     btn.disabled = true;
@@ -342,7 +338,8 @@ function updateSendButtonState() {
 }
 
 document.getElementById('msgInput').addEventListener('input', function() {
-    if (!isWaitingForAi) {
+    const isGenerating = window.generatingContacts.has(currentContactId);
+    if (!isGenerating) {
         updateSendButtonState();
     }
 });
@@ -363,7 +360,9 @@ function extractWorldBookInjects(textContext, contactId) {
 }
 
 async function sendMessage() {
-  if (!currentContactId || isWaitingForAi) return;
+  if (!currentContactId) return;
+  const isGenerating = window.generatingContacts.has(currentContactId);
+  if (isGenerating) return;
 
   const input = document.getElementById('msgInput');
   const text = input.value.trim();
@@ -413,9 +412,8 @@ async function sendMessage() {
   
   messagesPayload.push({ role: "system", content: systemContent });
 
-  // === 核心修改：动态截取记忆轮数 ===
-  const turns = contact.memoryTurns || 20; // 默认读取20轮
-  const maxHistoryLength = turns * 2; // 一轮等于两句话(我一句你一句)
+  const turns = contact.memoryTurns || 20; 
+  const maxHistoryLength = turns * 2; 
   const recentHistory = contact.history.slice(-maxHistoryLength);
   
   recentHistory.forEach((m, index) => {
@@ -432,6 +430,9 @@ async function sendMessage() {
     messagesPayload.push({ role: msgRole, content: msgContent });
   });
 
+  // === 核心修改：锁定当前这个联系人的会话 ===
+  window.generatingContacts.add(currentContactId);
+  
   const sendBtn = document.getElementById('sendMsgBtn');
   const inputArea = document.getElementById('msgInput');
   
@@ -465,8 +466,12 @@ async function sendMessage() {
         contact.history.push({ sender: 'bot', text: msg });
         saveContacts();
         
-        if (currentContactId === contact.id) {
+        // === 核心修改：哪怕在别的页面，底层也在存数据。只有当你刚好切在这个页面，才渲染 ===
+        if (currentContactId === contact.id && document.getElementById('chatRoom').classList.contains('active')) {
             renderMessages();
+        } else {
+            // === 核心推送：你在别的地方，或者锁屏了，推送到顶部状态栏 ===
+            pushNotification(contact.remark || contact.name, msg, contact.avatar);
         }
         
         if (i < splitMessages.length - 1) {
@@ -477,21 +482,26 @@ async function sendMessage() {
   } catch (error) {
     contact.history.push({ sender: 'bot', text: `出错了: ${error.message}` });
     saveContacts();
-    renderMessages();
+    if (currentContactId === contact.id && document.getElementById('chatRoom').classList.contains('active')) {
+        renderMessages();
+    }
   } finally {
-    chatTitleEl.innerText = contact.remark || contact.name;
-    isWaitingForAi = false;
-    sendBtn.disabled = false;
-    inputArea.disabled = false; 
+    // 释放此联系人的锁定
+    window.generatingContacts.delete(contact.id);
     
-    updateSendButtonState();
+    // 如果你正好切回来了，恢复UI
+    if (currentContactId === contact.id) {
+        chatTitleEl.innerText = contact.remark || contact.name;
+        updateSendButtonState();
+    }
   }
 }
 
 document.getElementById('msgInput').addEventListener('keydown', function(e) {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
     e.preventDefault(); 
-    if (!isWaitingForAi) {
+    const isGenerating = window.generatingContacts.has(currentContactId);
+    if (!isGenerating) {
       sendMessage(); 
     }
   }
