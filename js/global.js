@@ -14,7 +14,6 @@ let aiMomentsConfig = { interval: 60, allowedBots: [], blockedCommenters: [] };
 
 window.generatingContacts = new Set(); 
 let notifications = [];
-let cronJobRunning = false;
 
 document.addEventListener('DOMContentLoaded', async () => {
   loadNotifications();
@@ -32,7 +31,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   await loadTheme(); 
   
-  // === 核心提速，确保顺滑开启 ===
   setTimeout(() => {
     const app = document.getElementById('app');
     const bootScreen = document.getElementById('bootBlackScreen');
@@ -43,19 +41,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }, 50);
   
-  // 核心修复：防止 setInterval 重复堆叠，采用单线程安全轮询
-  runSafeCronJob();
+  setInterval(aiMomentsCronJob, 20000); 
 });
 
-function runSafeCronJob() {
-    setInterval(async () => {
-        if(cronJobRunning) return;
-        cronJobRunning = true;
-        await aiMomentsCronJob();
-        cronJobRunning = false;
-    }, 20000);
-}
-
+// === 通知管理与堆叠渲染 ===
 function loadNotifications() {
     const data = localStorage.getItem('wechat_notifications');
     if (data) notifications = JSON.parse(data);
@@ -63,8 +52,8 @@ function loadNotifications() {
 }
 
 function pushNotification(title, body, avatarBase64, contactId) {
-    notifications.push({id: Date.now(), title, body, avatar: avatarBase64, contactId: contactId, time: Date.now()});
-    if(notifications.length > 50) notifications.shift(); 
+    notifications.unshift({id: Date.now(), title, body, avatar: avatarBase64, contactId: contactId, time: Date.now()});
+    if(notifications.length > 50) notifications.pop(); 
     localStorage.setItem('wechat_notifications', JSON.stringify(notifications));
     renderNotifications();
 }
@@ -92,9 +81,7 @@ function renderNotifications() {
     if(!list) return;
     list.innerHTML = '';
     
-    const recentNotifs = notifications.slice(-10);
-    
-    recentNotifs.forEach(n => {
+    notifications.slice(0, 10).forEach(n => {
         let ava = n.avatar ? `<img src="${n.avatar}" style="width:100%;height:100%;object-fit:cover;">` : `<div style="width:100%;height:100%;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;">${n.title.charAt(0)}</div>`;
         
         const wrapper = document.createElement('div');
@@ -148,6 +135,7 @@ function renderNotifications() {
     });
 }
 
+// === 真·原生级触控手势 ===
 function initLockScreen() {
   updateClock();
   setInterval(updateClock, 1000);
@@ -155,28 +143,24 @@ function initLockScreen() {
   if (savedPasscode) document.getElementById('lsPasscodeTitle').innerText = '输入密码';
 
   const lockScreen = document.getElementById('lockScreen');
-  const lockMain = document.getElementById('lockMain');
-  let lsStartY = 0;
-  let lsDragging = false;
+  let lsStartY = 0, lsDragging = false;
 
   lockScreen.addEventListener('touchstart', (e) => {
-    if (e.target.closest('.notification-item-wrapper')) return; 
+    if (e.target.closest('.notification-item-wrapper')) return; // 防止与消息列表滑动冲突
     if (lockScreen.classList.contains('show-passcode')) return;
-    if (lockScreen.classList.contains('nc-mode')) {
-        lsStartY = e.touches[0].clientY;
-        lsDragging = true;
-        lockScreen.style.transition = 'none';
-    }
+    lsStartY = e.touches[0].clientY;
+    lsDragging = true;
+    lockScreen.style.transition = 'none';
   });
   
   lockScreen.addEventListener('touchmove', (e) => {
     if (!lsDragging) return;
     let dy = e.touches[0].clientY - lsStartY;
-    if (lockScreen.classList.contains('nc-mode')) {
-        if (dy < 0) { 
-            let percentage = (dy / window.innerHeight) * 100;
-            lockScreen.style.transform = `translateY(${percentage}%)`;
-        }
+    if (dy < 0) { 
+        let percentage = (dy / window.innerHeight) * 100;
+        lockScreen.style.transform = `translateY(${percentage}%)`;
+    } else if (lockScreen.classList.contains('nc-mode') && dy > 0) {
+        lockScreen.style.transform = `translateY(0%)`;
     }
   });
 
@@ -185,10 +169,10 @@ function initLockScreen() {
     lsDragging = false;
     let dy = e.changedTouches[0].clientY - lsStartY;
     lockScreen.style.transition = 'transform 0.5s cubic-bezier(0.25, 1, 0.5, 1)';
-    lockMain.style.transition = 'opacity 0.3s ease, transform 0.4s cubic-bezier(0.25, 1, 0.5, 1)';
     
-    if (lockScreen.classList.contains('nc-mode')) {
-        if (dy < -60) {
+    if (dy < -60) {
+        if (lockScreen.classList.contains('nc-mode')) {
+            // 免密返回桌面
             lockScreen.style.transform = `translateY(-100%)`;
             setTimeout(() => { 
                 lockScreen.classList.add('unlocked');
@@ -196,26 +180,16 @@ function initLockScreen() {
                 lockScreen.style.transform = ''; 
             }, 500);
         } else {
-            lockScreen.style.transform = 'translateY(0%)';
-            setTimeout(() => { lockScreen.style.transform = ''; }, 500);
+            lockScreen.style.transform = '';
+            showPasscodeInput();
         }
+    } else {
+        lockScreen.style.transform = 'translateY(0%)';
+        setTimeout(() => { lockScreen.style.transform = ''; }, 500);
     }
   });
 
-  document.getElementById('lockHintBtn').addEventListener('click', () => {
-      if (lockScreen.classList.contains('nc-mode')) {
-          lockScreen.style.transition = 'transform 0.5s cubic-bezier(0.25, 1, 0.5, 1)';
-          lockScreen.style.transform = `translateY(-100%)`;
-          setTimeout(() => {
-             lockScreen.classList.add('unlocked');
-             lockScreen.classList.remove('nc-mode');
-             lockScreen.style.transform = '';
-          }, 500);
-      } else {
-          showPasscodeInput();
-      }
-  });
-
+  // === 隐形下拉触发 ===
   const ncTrigger = document.getElementById('ncTrigger');
   let ncStartY = 0, isNcDragging = false;
   
@@ -259,6 +233,7 @@ function initLockScreen() {
       }
   });
   
+  // 点空白处收起通知堆叠
   document.getElementById('lockMain').addEventListener('click', (e) => {
       if (e.target.closest('.notification-item-wrapper')) return;
       const list = document.getElementById('notificationList');
@@ -278,7 +253,6 @@ function updateClock() {
   let date = now.getDate();
   let days = ['日','一','二','三','四','五','六'];
   let day = days[now.getDay()];
-  
   const lsTime = document.getElementById('lsTime');
   if(lsTime) {
       lsTime.innerText = `${h}:${m}`;
