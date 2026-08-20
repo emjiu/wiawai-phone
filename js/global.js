@@ -14,6 +14,7 @@ let aiMomentsConfig = { interval: 60, allowedBots: [], blockedCommenters: [] };
 
 window.generatingContacts = new Set(); 
 let notifications = [];
+let cronJobRunning = false;
 
 document.addEventListener('DOMContentLoaded', async () => {
   loadNotifications();
@@ -31,6 +32,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   await loadTheme(); 
   
+  // === 核心提速，确保顺滑开启 ===
   setTimeout(() => {
     const app = document.getElementById('app');
     const bootScreen = document.getElementById('bootBlackScreen');
@@ -41,8 +43,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }, 50);
   
-  setInterval(aiMomentsCronJob, 20000); 
+  // 核心修复：防止 setInterval 重复堆叠，采用单线程安全轮询
+  runSafeCronJob();
 });
+
+function runSafeCronJob() {
+    setInterval(async () => {
+        if(cronJobRunning) return;
+        cronJobRunning = true;
+        await aiMomentsCronJob();
+        cronJobRunning = false;
+    }, 20000);
+}
 
 function loadNotifications() {
     const data = localStorage.getItem('wechat_notifications');
@@ -136,8 +148,6 @@ function renderNotifications() {
     });
 }
 
-
-// === 核心修复：完美的锁屏与通知中心复合物理交互 ===
 function initLockScreen() {
   updateClock();
   setInterval(updateClock, 1000);
@@ -145,45 +155,27 @@ function initLockScreen() {
   if (savedPasscode) document.getElementById('lsPasscodeTitle').innerText = '输入密码';
 
   const lockScreen = document.getElementById('lockScreen');
-  const lockMain = document.getElementById('lockMain'); // 这是放时间的那一层
-  
+  const lockMain = document.getElementById('lockMain');
   let lsStartY = 0;
   let lsDragging = false;
 
   lockScreen.addEventListener('touchstart', (e) => {
-    // 忽略通知卡片上的滑动
     if (e.target.closest('.notification-item-wrapper')) return; 
-    
-    // 如果已经在输入密码的界面，就不处理了
     if (lockScreen.classList.contains('show-passcode')) return;
-    
-    lsStartY = e.touches[0].clientY;
-    lsDragging = true;
-    
-    // 关掉过渡动画，让手势无缝跟随
-    lockScreen.style.transition = 'none';
-    lockMain.style.transition = 'none';
+    if (lockScreen.classList.contains('nc-mode')) {
+        lsStartY = e.touches[0].clientY;
+        lsDragging = true;
+        lockScreen.style.transition = 'none';
+    }
   });
   
   lockScreen.addEventListener('touchmove', (e) => {
     if (!lsDragging) return;
     let dy = e.touches[0].clientY - lsStartY;
-
     if (lockScreen.classList.contains('nc-mode')) {
-        // === 场景 1：通知中心模式 (下滑打开时的状态) ===
-        // 只能往上推，把通知中心推回去隐藏
         if (dy < 0) { 
             let percentage = (dy / window.innerHeight) * 100;
             lockScreen.style.transform = `translateY(${percentage}%)`;
-        }
-    } else {
-        // === 场景 2：初始锁屏模式 ===
-        // 只能往上推，将时间层往上顶，漏出底下的密码键盘
-        if (dy < 0) {
-            // 给拖拽加点阻尼感，防止滑得太快
-            let pushUp = dy * 0.8; 
-            lockMain.style.transform = `translateY(${pushUp}px)`;
-            lockMain.style.opacity = 1 + (pushUp / 400); // 往上推时渐渐变透明
         }
     }
   });
@@ -192,13 +184,10 @@ function initLockScreen() {
     if (!lsDragging) return;
     lsDragging = false;
     let dy = e.changedTouches[0].clientY - lsStartY;
-    
-    // 手指松开时，恢复过渡动画
     lockScreen.style.transition = 'transform 0.5s cubic-bezier(0.25, 1, 0.5, 1)';
     lockMain.style.transition = 'opacity 0.3s ease, transform 0.4s cubic-bezier(0.25, 1, 0.5, 1)';
     
     if (lockScreen.classList.contains('nc-mode')) {
-        // 通知中心模式：只要往上划了超过 60 像素，就彻底收起，退回桌面
         if (dy < -60) {
             lockScreen.style.transform = `translateY(-100%)`;
             setTimeout(() => { 
@@ -207,29 +196,12 @@ function initLockScreen() {
                 lockScreen.style.transform = ''; 
             }, 500);
         } else {
-            // 没划够力度，弹回全屏
             lockScreen.style.transform = 'translateY(0%)';
             setTimeout(() => { lockScreen.style.transform = ''; }, 500);
-        }
-    } else {
-        // 锁屏模式：只要往上划了超过 40 像素，就触发进入密码界面
-        if (dy < -40) {
-            lockMain.style.transform = ''; // 清除拖拽痕迹
-            lockMain.style.opacity = '';
-            showPasscodeInput();
-        } else {
-            // 没划够力度，弹回原状
-            lockMain.style.transform = 'translateY(0)';
-            lockMain.style.opacity = '1';
-            setTimeout(() => { 
-                lockMain.style.transform = ''; 
-                lockMain.style.opacity = ''; 
-            }, 400);
         }
     }
   });
 
-  // 兜底逻辑：为了防止手残没划出来，点击底部的文字也能直接唤出密码盘
   document.getElementById('lockHintBtn').addEventListener('click', () => {
       if (lockScreen.classList.contains('nc-mode')) {
           lockScreen.style.transition = 'transform 0.5s cubic-bezier(0.25, 1, 0.5, 1)';
@@ -244,7 +216,6 @@ function initLockScreen() {
       }
   });
 
-  // 桌面顶部隐形下拉感应区
   const ncTrigger = document.getElementById('ncTrigger');
   let ncStartY = 0, isNcDragging = false;
   
@@ -288,7 +259,6 @@ function initLockScreen() {
       }
   });
   
-  // 点空白处收起通知堆叠
   document.getElementById('lockMain').addEventListener('click', (e) => {
       if (e.target.closest('.notification-item-wrapper')) return;
       const list = document.getElementById('notificationList');
