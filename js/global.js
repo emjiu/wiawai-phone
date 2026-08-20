@@ -24,7 +24,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   loadMyProfile();
   loadMoments();
   loadMomentsConfig(); 
-  
   renderContacts();
   renderChats();
   renderWorldBooks();
@@ -44,7 +43,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setInterval(aiMomentsCronJob, 20000); 
 });
 
-// === 通知管理与堆叠渲染 ===
+// === 核心修改：通知堆叠渲染逻辑（新在最下面，旧的往上顶） ===
 function loadNotifications() {
     const data = localStorage.getItem('wechat_notifications');
     if (data) notifications = JSON.parse(data);
@@ -52,8 +51,9 @@ function loadNotifications() {
 }
 
 function pushNotification(title, body, avatarBase64, contactId) {
-    notifications.unshift({id: Date.now(), title, body, avatar: avatarBase64, contactId: contactId, time: Date.now()});
-    if(notifications.length > 50) notifications.pop(); 
+    // 核心修改：改为 push 追加到数组末尾，使得最新消息出现在 DOM 底部
+    notifications.push({id: Date.now(), title, body, avatar: avatarBase64, contactId: contactId, time: Date.now()});
+    if(notifications.length > 50) notifications.shift(); // 超过50条挤掉最老的一条
     localStorage.setItem('wechat_notifications', JSON.stringify(notifications));
     renderNotifications();
 }
@@ -81,7 +81,10 @@ function renderNotifications() {
     if(!list) return;
     list.innerHTML = '';
     
-    notifications.slice(0, 10).forEach(n => {
+    // 只取最后 10 条展示
+    const recentNotifs = notifications.slice(-10);
+    
+    recentNotifs.forEach(n => {
         let ava = n.avatar ? `<img src="${n.avatar}" style="width:100%;height:100%;object-fit:cover;">` : `<div style="width:100%;height:100%;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;">${n.title.charAt(0)}</div>`;
         
         const wrapper = document.createElement('div');
@@ -135,7 +138,7 @@ function renderNotifications() {
     });
 }
 
-// === 真·原生级触控手势 ===
+// === 核心修改：修复真正刚进界面的锁屏上滑逻辑 ===
 function initLockScreen() {
   updateClock();
   setInterval(updateClock, 1000);
@@ -146,11 +149,15 @@ function initLockScreen() {
   let lsStartY = 0, lsDragging = false;
 
   lockScreen.addEventListener('touchstart', (e) => {
-    if (e.target.closest('.notification-item-wrapper')) return; // 防止与消息列表滑动冲突
+    if (e.target.closest('.notification-item-wrapper')) return; 
     if (lockScreen.classList.contains('show-passcode')) return;
-    lsStartY = e.touches[0].clientY;
-    lsDragging = true;
-    lockScreen.style.transition = 'none';
+    
+    // 只有在免密通知中心模式下，才允许按住界面随意上下拖拽
+    if (lockScreen.classList.contains('nc-mode')) {
+        lsStartY = e.touches[0].clientY;
+        lsDragging = true;
+        lockScreen.style.transition = 'none';
+    }
   });
   
   lockScreen.addEventListener('touchmove', (e) => {
@@ -159,20 +166,16 @@ function initLockScreen() {
     if (dy < 0) { 
         let percentage = (dy / window.innerHeight) * 100;
         lockScreen.style.transform = `translateY(${percentage}%)`;
-    } else if (lockScreen.classList.contains('nc-mode') && dy > 0) {
-        lockScreen.style.transform = `translateY(0%)`;
     }
   });
 
   lockScreen.addEventListener('touchend', (e) => {
-    if (!lsDragging) return;
-    lsDragging = false;
-    let dy = e.changedTouches[0].clientY - lsStartY;
-    lockScreen.style.transition = 'transform 0.5s cubic-bezier(0.25, 1, 0.5, 1)';
-    
-    if (dy < -60) {
-        if (lockScreen.classList.contains('nc-mode')) {
-            // 免密返回桌面
+    if (lsDragging) {
+        lsDragging = false;
+        let dy = e.changedTouches[0].clientY - lsStartY;
+        lockScreen.style.transition = 'transform 0.5s cubic-bezier(0.25, 1, 0.5, 1)';
+        
+        if (dy < -60) {
             lockScreen.style.transform = `translateY(-100%)`;
             setTimeout(() => { 
                 lockScreen.classList.add('unlocked');
@@ -180,16 +183,28 @@ function initLockScreen() {
                 lockScreen.style.transform = ''; 
             }, 500);
         } else {
-            lockScreen.style.transform = '';
-            showPasscodeInput();
+            lockScreen.style.transform = 'translateY(0%)';
+            setTimeout(() => { lockScreen.style.transform = ''; }, 500);
         }
-    } else {
-        lockScreen.style.transform = 'translateY(0%)';
-        setTimeout(() => { lockScreen.style.transform = ''; }, 500);
     }
   });
 
-  // === 隐形下拉触发 ===
+  // 如果是在密码锁屏下，只能通过底部的横条或文字点击来呼出密码盘，杜绝乱滑
+  document.getElementById('lockHintBtn').addEventListener('click', () => {
+      if (lockScreen.classList.contains('nc-mode')) {
+          lockScreen.style.transition = 'transform 0.5s cubic-bezier(0.25, 1, 0.5, 1)';
+          lockScreen.style.transform = `translateY(-100%)`;
+          setTimeout(() => {
+             lockScreen.classList.add('unlocked');
+             lockScreen.classList.remove('nc-mode');
+             lockScreen.style.transform = '';
+          }, 500);
+      } else {
+          showPasscodeInput();
+      }
+  });
+
+  // 桌面隐形下拉触发
   const ncTrigger = document.getElementById('ncTrigger');
   let ncStartY = 0, isNcDragging = false;
   
@@ -233,7 +248,6 @@ function initLockScreen() {
       }
   });
   
-  // 点空白处收起通知堆叠
   document.getElementById('lockMain').addEventListener('click', (e) => {
       if (e.target.closest('.notification-item-wrapper')) return;
       const list = document.getElementById('notificationList');
@@ -253,6 +267,7 @@ function updateClock() {
   let date = now.getDate();
   let days = ['日','一','二','三','四','五','六'];
   let day = days[now.getDay()];
+  
   const lsTime = document.getElementById('lsTime');
   if(lsTime) {
       lsTime.innerText = `${h}:${m}`;
