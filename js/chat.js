@@ -306,6 +306,7 @@ function renderMessages() {
   historyContainer.scrollTop = historyContainer.scrollHeight;
 }
 
+// === 核心修改：动态适应单个角色的等待状态 ===
 function updateSendButtonState() {
   const btn = document.getElementById('sendMsgBtn');
   const input = document.getElementById('msgInput');
@@ -429,6 +430,7 @@ async function sendMessage() {
     messagesPayload.push({ role: msgRole, content: msgContent });
   });
 
+  // === 核心修改：锁定当前这个联系人的会话 ===
   window.generatingContacts.add(currentContactId);
   
   const sendBtn = document.getElementById('sendMsgBtn');
@@ -464,11 +466,12 @@ async function sendMessage() {
         contact.history.push({ sender: 'bot', text: msg });
         saveContacts();
         
+        // === 核心修改：哪怕在别的页面，底层也在存数据。只有当你刚好切在这个页面，才渲染 ===
         if (currentContactId === contact.id && document.getElementById('chatRoom').classList.contains('active')) {
             renderMessages();
         } else {
-            // === 核心新增：传入 contact.id 让点击通知时可以精确跳转 ===
-            pushNotification(contact.remark || contact.name, msg, contact.avatar, contact.id);
+            // === 核心推送：你在别的地方，或者锁屏了，推送到顶部状态栏 ===
+            pushNotification(contact.remark || contact.name, msg, contact.avatar);
         }
         
         if (i < splitMessages.length - 1) {
@@ -483,8 +486,10 @@ async function sendMessage() {
         renderMessages();
     }
   } finally {
+    // 释放此联系人的锁定
     window.generatingContacts.delete(contact.id);
     
+    // 如果你正好切回来了，恢复UI
     if (currentContactId === contact.id) {
         chatTitleEl.innerText = contact.remark || contact.name;
         updateSendButtonState();
