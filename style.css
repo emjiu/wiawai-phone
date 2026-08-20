@@ -1,5 +1,6 @@
-* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; overflow-x: hidden; background-color: #f7f7f7; }
+/* === 核心修复：添加 touch-action: manipulation 防止双击缩放导致的点击延迟 === */
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; touch-action: manipulation; }
+html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; overflow-x: hidden; background-color: #f7f7f7; -webkit-tap-highlight-color: transparent;}
 #app { width: 100%; height: 100%; height: 100dvh; position: relative; overflow: hidden; }
 
 .view { 
@@ -10,19 +11,10 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 }
 .view.active { opacity: 1; z-index: 10; visibility: visible; }
 
-.nav-bar { position: relative; height: 50px; background: #ededed; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #d9d9d9; flex-shrink: 0; z-index: 50; }
-
-/* === 核心优化：按键提权防遮挡，一按即发 === */
-.nav-bar .back-btn { 
-  display: flex; align-items: center; justify-content: flex-start; 
-  width: 50px; height: 100%; color: #000; cursor: pointer; 
-  user-select: none; position: relative; z-index: 99; margin-left: -5px; 
-}
-.nav-bar .action-btn { 
-  display: flex; align-items: center; justify-content: flex-end; 
-  width: 50px; height: 100%; color: #000; cursor: pointer; 
-  user-select: none; position: relative; z-index: 99; margin-right: -5px; 
-}
+/* === 核心优化：加大导航栏左右内边距，让按键往里靠，更好按 === */
+.nav-bar { position: relative; height: 50px; background: #ededed; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid #d9d9d9; flex-shrink: 0; z-index: 999; }
+.nav-bar .back-btn { display: flex; align-items: center; justify-content: flex-start; width: 50px; height: 100%; color: #000; cursor: pointer; user-select: none; position: relative; z-index: 999; margin-left: -5px;}
+.nav-bar .action-btn { display: flex; align-items: center; justify-content: flex-end; width: 50px; height: 100%; color: #000; cursor: pointer; user-select: none; position: relative; z-index: 999; margin-right: -5px;}
 .nav-bar .title { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 600; font-size: 17px; color: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 60%; text-align: center; z-index: 1; pointer-events: none;}
 .typing-status { font-size: 11px; color: #666; font-weight: normal; margin-top: 2px; display: none; }
 
@@ -71,14 +63,15 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .bubble { padding: 10px 14px; border-radius: 8px; font-size: 15px; line-height: 1.4; word-break: break-all; margin: 0 10px; }
 .message.user .bubble { background: #000; color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
 .message.bot .bubble { background: #fff; color: #000; border: 1px solid #e5e5e5; }
-.chat-input-area { background: #f6f6f6; border-top: 1px solid #e5e5e5; padding: 10px 15px; display: flex; gap: 10px; align-items: center; z-index: 50;}
+
+.chat-input-area { background: #f6f6f6; border-top: 1px solid #e5e5e5; padding: 10px 15px; display: flex; gap: 10px; align-items: center; position: relative; z-index: 50;}
 .chat-input-area textarea { flex: 1; border: 1px solid #ddd; border-radius: 4px; padding: 8px; font-size: 16px; resize: none; max-height: 80px; outline: none; }
 .send-btn { background: #000; color: white; border: none; border-radius: 4px; padding: 8px 16px; font-size: 16px; cursor: pointer; transition: background 0.2s; position: relative; z-index: 99;}
 .send-btn:active { background: #333; }
 
 .form-container { padding: 20px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; background: #fff; flex: 1; -webkit-overflow-scrolling: touch;}
-.form-group label { display: block; font-size: 14px; color: #333; margin-bottom: 6px; font-weight: 600; }
-.form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 16px; outline: none; background: #fff; position: relative; z-index: 10;}
+.form-group label { display: block; font-size: 14px; color: #333; margin-bottom: 6px; font-weight: 600; pointer-events: none;}
+.form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 16px; outline: none; background: #fff; position: relative; z-index: 99;}
 .form-group textarea { height: 80px; resize: vertical; }
 
 .submit-btn { width: 100%; background: #000; color: white; border: none; border-radius: 6px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; text-align: center; transition: background 0.2s; position: relative; z-index: 99;}
@@ -97,9 +90,9 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .icon-edit-item span { font-size: 12px; color: #333; font-weight: 500; pointer-events: none;}
 
 input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important; letter-spacing: 3px; }
-.password-wrapper { position: relative; width: 100%; z-index: 10;}
+.password-wrapper { position: relative; width: 100%; z-index: 99;}
 .password-wrapper input { padding-right: 50px !important; }
-.toggle-eye { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 50px; display: flex; justify-content: center; align-items: center; cursor: pointer; user-select: none; background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,1) 35%); border-radius: 0 5px 5px 0; z-index: 99;}
+.toggle-eye { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 50px; display: flex; justify-content: center; align-items: center; cursor: pointer; user-select: none; background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,1) 35%); border-radius: 0 5px 5px 0; z-index: 100;}
 .toggle-eye svg { stroke: #888; transition: stroke 0.2s; pointer-events: none;}
 .toggle-eye:hover svg { stroke: #333; }
 
@@ -112,8 +105,7 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .theme-entry-desc { font-size: 13px; color: #888; pointer-events: none;}
 .theme-entry-chevron { transition: transform 0.2s; pointer-events: none;}
 
-
-/* === 通知中心 / 锁屏底座样式 === */
+/* 通知中心 / 锁屏底座样式 */
 .nc-trigger { position: absolute; top: 0; left: 0; width: 100%; height: 35px; z-index: 9999; }
 .lock-screen-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 999; overflow: hidden; background-color: transparent; }
 .lock-screen-overlay:not(.nc-mode) { background-color: #000; }
@@ -142,8 +134,6 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
     0% { opacity: 0; transform: translateY(30px) scale(0.9); }
     100% { opacity: 1; transform: translateY(0) scale(1); }
 }
-
-/* === 核心优化：锁屏消息列表支持流畅上下滚动 === */
 .notification-list { margin-top: 25px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0; z-index: 10; padding-bottom: 20px; overflow-y: auto; max-height: 55vh; -webkit-overflow-scrolling: touch; pointer-events: auto;}
 .notification-item-wrapper { width: 92%; position: relative; transition: margin-top 0.4s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s, transform 0.4s cubic-bezier(0.25, 1, 0.5, 1); animation: notifPopUp 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; transform-origin: top center; flex-shrink: 0;}
 .notif-delete-bg { position: absolute; top: 0; right: 0; bottom: 0; width: 100%; background: #ff3b30; border-radius: 18px; color: white; display: flex; align-items: center; justify-content: flex-end; padding-right: 25px; z-index: 1; font-weight: 600; font-size: 15px; pointer-events: none;}
@@ -168,7 +158,6 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .swipe-text { text-align: center; color: rgba(255,255,255,0.8); font-size: 13px; margin-bottom: 10px; letter-spacing: 1px; animation: pulse 2.5s infinite; pointer-events: none;}
 .swipe-bar { width: 130px; height: 5px; background: white; border-radius: 10px; margin: 0 auto; box-shadow: 0 1px 3px rgba(0,0,0,0.3); pointer-events: none;}
 @keyframes pulse { 0%, 100% { opacity: 0.5; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-5px); } }
-
 .lock-content-passcode { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 99; display: flex; flex-direction: column; justify-content: center; opacity: 0; transform: translateY(50px); pointer-events: none; transition: opacity 0.4s ease, transform 0.4s ease; }
 .lock-screen-overlay.show-passcode .lock-content-passcode { opacity: 1; transform: translateY(0); pointer-events: auto; }
 .passcode-title { text-align: center; color: rgba(255,255,255,0.9); font-size: 16px; margin-bottom: 25px; letter-spacing: 1px; pointer-events: none;}
@@ -184,7 +173,7 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .key.cancel:active, .key.delete:active { background: rgba(255,255,255,0.1); }
 
 /* 朋友圈 */
-.moments-top-bar { position: absolute; top: 0; left: 0; width: 100%; height: 50px; display: flex; justify-content: space-between; align-items: center; padding: 0 15px; z-index: 50; transition: background 0.3s, border-bottom 0.3s; background: transparent; }
+.moments-top-bar { position: absolute; top: 0; left: 0; width: 100%; height: 50px; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; z-index: 50; transition: background 0.3s, border-bottom 0.3s; background: transparent; }
 .moments-top-bar .back-btn, .moments-top-bar .action-btn { width: 40px; height: 100%; display: flex; align-items: center; cursor: pointer; position: relative; z-index: 99;}
 .moments-top-bar .action-btn { justify-content: flex-end; }
 .moments-top-bar .title { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 600; font-size: 17px; color: #000; opacity: 0; transition: opacity 0.3s; pointer-events: none;}
@@ -210,7 +199,7 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .moment-delete-icon:active svg { stroke: #333; }
 .moment-interact-btn { width: 32px; height: 20px; background: #f0f0f0; border-radius: 4px; display: flex; justify-content: center; align-items: center; cursor: pointer; position: relative; z-index: 99;}
 .moment-interact-btn circle { fill: #576b95; }
-.moment-menu { position: absolute; right: 40px; top: -8px; background: #4c5154; border-radius: 4px; display: flex; overflow: hidden; width: 0; opacity: 0; transition: width 0.2s, opacity 0.2s; white-space: nowrap; z-index: 99;}
+.moment-menu { position: absolute; right: 40px; top: -8px; background: #4c5154; border-radius: 4px; display: flex; overflow: hidden; width: 0; opacity: 0; transition: width 0.2s, opacity 0.2s; white-space: nowrap; z-index: 999;}
 .moment-menu.show { width: 140px; opacity: 1; }
 .moment-menu-item { flex: 1; display: flex; justify-content: center; align-items: center; color: white; font-size: 13px; padding: 10px 0; cursor: pointer; gap: 5px; position: relative; z-index: 99;}
 .moment-menu-item:active { background: #333; }
@@ -229,7 +218,7 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .moment-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; position: relative; z-index: 99; cursor: pointer;}
 .moment-row label { flex-shrink: 0; width: 80px; color: #333; font-weight: 500; font-size: 15px; pointer-events: none;}
 .moment-row input { flex: 1; border: none; text-align: right; outline: none; font-size: 15px; padding: 0; background: transparent; cursor: inherit;}
-.moment-comment-bar { position: absolute; bottom: 0; left: 0; width: 100%; padding: 10px 15px; background: #f6f6f6; border-top: 1px solid #e5e5e5; display: flex; gap: 10px; z-index: 100; align-items: center;}
+.moment-comment-bar { position: absolute; bottom: 0; left: 0; width: 100%; padding: 10px 15px; background: #f6f6f6; border-top: 1px solid #e5e5e5; display: flex; gap: 10px; z-index: 999; align-items: center;}
 .moment-comment-bar input { flex: 1; height: 36px; border: 1px solid #ddd; border-radius: 4px; padding: 0 10px; font-size: 15px; outline: none; position: relative; z-index: 99;}
 .moment-comment-bar button { background: #07c160; color: white; border: none; border-radius: 4px; padding: 0 15px; height: 36px; font-size: 15px; cursor: pointer; position: relative; z-index: 99;}
 
