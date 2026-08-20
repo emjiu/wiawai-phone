@@ -2,22 +2,8 @@
 html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; overflow-x: hidden; background-color: #f7f7f7; }
 #app { width: 100%; height: 100%; height: 100dvh; position: relative; overflow: hidden; }
 
-/* === 核心优化：极度丝滑的 iOS 原生阻尼切换动画 === */
-.view { 
-  position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
-  background: #f7f7f7; 
-  transform: translateX(100%); 
-  opacity: 0; /* 初始隐藏时透明 */
-  /* 采用原生级缓动曲线，实现先快后慢的推入效果 */
-  transition: transform 0.4s cubic-bezier(0.25, 1, 0.25, 1), opacity 0.4s ease, visibility 0.4s; 
-  display: flex; flex-direction: column; z-index: 1; visibility: hidden; 
-}
-.view.active { 
-  transform: translateX(0); 
-  opacity: 1; /* 激活时完全清晰 */
-  z-index: 10; 
-  visibility: visible; 
-}
+.view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #f7f7f7; transform: translateX(100%); transition: transform 0.25s ease-in-out, visibility 0.25s; display: flex; flex-direction: column; z-index: 1; visibility: hidden; }
+.view.active { transform: translateX(0); z-index: 10; visibility: visible; }
 
 .nav-bar { position: relative; height: 50px; background: #ededed; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #d9d9d9; flex-shrink: 0; }
 .nav-bar .back-btn { display: flex; align-items: center; justify-content: flex-start; width: 40px; height: 100%; color: #000; cursor: pointer; user-select: none; position: relative; z-index: 2; margin-left: -5px;}
@@ -32,13 +18,7 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .bg-wechat { background: #000; } .bg-settings { background: #222; } .bg-worldbook { background: #444; } .bg-theme { background: #666; } 
 
 .tab-content { flex: 1; overflow-y: auto; background: #f7f7f7; }
-
-/* === 核心优化：底部四个图标自动上提，留出手机小白条的防误触空间 === */
-.tab-bar { 
-  height: calc(55px + env(safe-area-inset-bottom, 15px)); 
-  padding-bottom: env(safe-area-inset-bottom, 15px); 
-  background: #f7f7f7; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-around; align-items: center; flex-shrink: 0; 
-}
+.tab-bar { height: 55px; background: #f7f7f7; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-around; align-items: center; flex-shrink: 0; }
 .tab-item { display: flex; flex-direction: column; align-items: center; color: #999; font-size: 11px; cursor: pointer; }
 .tab-item.active { color: #000; font-weight: 500; } 
 .tab-item.active svg { stroke: #000; }
@@ -116,15 +96,34 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .theme-entry-desc { font-size: 13px; color: #888; }
 .theme-entry-chevron { transition: transform 0.2s; }
 
+
+/* === 核心新增：通知中心与堆叠消息 === */
+.nc-trigger { position: absolute; top: 0; left: 0; width: 100%; height: 30px; z-index: 9998; }
+.notification-list { margin-top: 30px; width: 92%; margin-left: 4%; display: flex; flex-direction: column; gap: 12px; max-height: 60vh; overflow-y: auto; }
+.notification-item { background: rgba(255, 255, 255, 0.65); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); border-radius: 20px; padding: 12px 16px; display: flex; gap: 12px; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+.notif-icon { width: 42px; height: 42px; border-radius: 10px; overflow: hidden; flex-shrink: 0; }
+.notif-content { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 3px; }
+.notif-header { display: flex; justify-content: space-between; align-items: center; }
+.notif-title { font-size: 15px; font-weight: 600; color: #000; }
+.notif-time { font-size: 12px; color: #666; }
+.notif-desc { font-size: 14px; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* === 锁屏/通知中心复用样式 === */
 .lock-screen-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 999; overflow: hidden; transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); background-color: #000; }
 .lock-screen-overlay.unlocked { transform: translateY(-100%); }
-.lock-bg { position: absolute; top: -10%; left: -10%; width: 120%; height: 120%; background: linear-gradient(135deg, #2c3e50 0%, #000000 100%); background-size: cover !important; background-position: center !important; z-index: 1; transition: transform 0.4s ease; transform: translateZ(0); }
+.lock-bg { position: absolute; top: -10%; left: -10%; width: 120%; height: 120%; background: linear-gradient(135deg, #2c3e50 0%, #000000 100%); background-size: cover !important; background-position: center !important; z-index: 1; transition: filter 0.4s ease, transform 0.4s ease; transform: translateZ(0); }
 .lock-bg::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); background: rgba(0, 0, 0, 0); transition: backdrop-filter 0.4s ease, -webkit-backdrop-filter 0.4s ease, background 0.4s ease; z-index: 2; }
 .lock-screen-overlay.show-passcode .lock-bg { transform: scale(1.05); }
 .lock-screen-overlay.show-passcode .lock-bg::after { backdrop-filter: blur(35px); -webkit-backdrop-filter: blur(35px); background: rgba(0, 0, 0, 0.45); }
+
+/* 如果是通知中心模式，下拉背景自带微小模糊，无需密码解锁 */
+.lock-screen-overlay.nc-mode .lock-bg::after { backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); background: rgba(0, 0, 0, 0.2); }
+.lock-screen-overlay.nc-mode #swipeText::before { content: "向上滑动关闭"; display: block; }
+.lock-screen-overlay.nc-mode #swipeText { font-size: 0; } /* 隐藏原来的文字 */
+
 .lock-content-main { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 3; display: flex; flex-direction: column; justify-content: space-between; transition: opacity 0.3s ease, transform 0.4s ease; }
 .lock-screen-overlay.show-passcode .lock-content-main { opacity: 0; transform: translateY(-30px); pointer-events: none; }
-.lock-top { margin-top: 12vh; display: flex; flex-direction: column; align-items: center; color: white; text-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+.lock-top { margin-top: 12vh; display: flex; flex-direction: column; align-items: center; color: white; text-shadow: 0 1px 4px rgba(0,0,0,0.3); width: 100%; }
 #lockIcon { margin-bottom: 8px; display: flex; justify-content: center; align-items: center; }
 #lockIcon svg { transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
 .unlocked-shake { transform: scale(1.15) translateY(-3px); }
