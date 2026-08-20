@@ -1,5 +1,3 @@
-// === 联系人和聊天管理 ===
-
 function loadContacts() {
   const data = localStorage.getItem('wechat_contacts');
   if (data) {
@@ -358,6 +356,38 @@ function extractWorldBookInjects(textContext, contactId) {
     return injections;
 }
 
+
+// === 核心强化：智能标点断句模块 ===
+function intelligentSplit(text) {
+    // 1. 先尝试用模型偶尔吐出的伪装符切分
+    let cleanText = text.replace(/\"/g, '').replace(/\[Enter\]/gi, '\n');
+    let splits = cleanText.split(/\n+/).map(msg => msg.trim()).filter(msg => msg.length > 0);
+    
+    // 2. 只有一句话，且特别长，说明 AI 根本没有进行任何换行操作，强制断句！
+    if (splits.length === 1 && splits[0].length > 15) {
+        // 在中文的 句号。 感叹号！ 问号？ 以及空格处切断（保留符号本身在末尾）
+        let sentences = splits[0].match(/[^。！？\s]+[。！？\s]*/g);
+        
+        if (sentences && sentences.length > 1) {
+            let optimizedSplits = [];
+            let tempStr = "";
+            for (let s of sentences) {
+                tempStr += s;
+                // 如果积攒的句子长度大于 12 个字，就独立切分成一个聊天气泡发出来
+                if (tempStr.length > 12) {
+                    optimizedSplits.push(tempStr.trim());
+                    tempStr = "";
+                }
+            }
+            if (tempStr) optimizedSplits.push(tempStr.trim());
+            return optimizedSplits;
+        }
+    }
+    
+    return splits;
+}
+
+
 async function sendMessage() {
   if (!currentContactId) return;
   const isGenerating = window.generatingContacts.has(currentContactId);
@@ -407,7 +437,7 @@ async function sendMessage() {
   systemContent += contact.persona;
   if (injections.system_after.length > 0) systemContent += "\n\n" + injections.system_after.join("\n");
   
-  systemContent += `\n\n【强制遵守的交流规则】\n1. 极度口语化，展现人设性格，就像真人拿着手机发微信一样。\n2. 严禁出现“有什么我可以帮忙的”、“作为AI”、“请问”等任何机械或客服风格的话。\n3. 注意仔细阅读聊天记录（上文），承接刚才的话题，严禁前言不搭后语。\n4. 如果有多句话想说，请务必用换行符分开，不要挤成一大坨。`;
+  systemContent += `\n\n【强制遵守的交流规则】\n1. 极度口语化，展现人设性格，就像真人拿着手机发微信一样。\n2. 严禁出现“有什么我可以帮忙的”、“作为AI”、“请问”等任何机械或客服风格的话。\n3. 注意仔细阅读聊天记录（上文），承接刚才的话题，严禁前言不搭后语。\n4. 【绝对指令】如果你想说的话超过10个字，必须拆分成多个短句。拆分时，请在两句话之间插入 [Enter] 这个标记。系统遇到 [Enter] 就会自动切断变成一条新的消息！`;
   
   messagesPayload.push({ role: "system", content: systemContent });
 
@@ -452,12 +482,9 @@ async function sendMessage() {
     const data = await response.json();
     if (data.error) throw new Error(data.error.message || '接口调用异常');
 
+    // === 调用全新的强制断句引擎 ===
     const botReply = data.choices[0].message.content;
-    let cleanReply = botReply.replace(/\"/g, '').replace(/\[Enter\]/gi, '\n');
-    
-    const splitMessages = cleanReply.split(/\n+/)
-        .map(msg => msg.trim())
-        .filter(msg => msg.length > 0 && msg.toLowerCase() !== '[enter]');
+    const splitMessages = intelligentSplit(botReply);
     
     for (let i = 0; i < splitMessages.length; i++) {
         const msg = splitMessages[i];
@@ -467,7 +494,6 @@ async function sendMessage() {
         if (currentContactId === contact.id && document.getElementById('chatRoom').classList.contains('active')) {
             renderMessages();
         } else {
-            // === 核心新增：传入 contact.id 让点击通知时可以精确跳转 ===
             pushNotification(contact.remark || contact.name, msg, contact.avatar, contact.id);
         }
         
