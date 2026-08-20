@@ -129,6 +129,7 @@ function updateDots() {
       else dot.classList.remove('filled');
   });
 }
+
 function verifyPasscode() {
   let target = localStorage.getItem('lock_passcode') || '0000';
   if (currentPasscode === target) {
@@ -186,13 +187,16 @@ function openView(viewId) {
   document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
   document.getElementById(viewId).classList.add('active');
   
-  if (viewId !== 'chatRoom') { isWaitingForAi = false; updateSendButtonState(); }
+  // 核心优化：不再强行把所有联系人的 isWaitingForAi 置为 false，让后台队列继续跑
+  if (viewId !== 'chatRoom') { 
+      updateSendButtonState();
+  }
+  
   if (viewId === 'worldBookMainView') renderWorldBooks();
   if (viewId === 'settingsView') updatePasscodeHint();
   if (viewId === 'momentsView') renderMomentsFeed();
 }
 
-// === 核心修改：明确指定点击加号时调用的函数，防止按钮失效 ===
 function switchTab(tabName) {
   const tabs = document.querySelectorAll('.tab-item');
   tabs.forEach(t => t.classList.remove('active'));
@@ -210,7 +214,7 @@ function switchTab(tabName) {
     
     actionBtn.innerHTML = svgPlus;
     actionBtn.style.opacity = '1';
-    actionBtn.style.pointerEvents = 'auto'; // 确保可点击
+    actionBtn.style.pointerEvents = 'auto'; 
     actionBtn.onclick = openSelectContactView;
     renderChats();
     
@@ -221,7 +225,7 @@ function switchTab(tabName) {
     
     actionBtn.innerHTML = svgPlus;
     actionBtn.style.opacity = '1';
-    actionBtn.style.pointerEvents = 'auto'; // 确保可点击
+    actionBtn.style.pointerEvents = 'auto'; 
     actionBtn.onclick = () => openContactForm();
     renderContacts();
     
@@ -230,7 +234,7 @@ function switchTab(tabName) {
     document.getElementById('tabMoments').style.display = 'block';
     titleEl.innerText = '发现';
     actionBtn.style.opacity = '0'; 
-    actionBtn.style.pointerEvents = 'none'; // 防止透明按钮被误触
+    actionBtn.style.pointerEvents = 'none'; 
     actionBtn.onclick = null;
     
   } else if (tabName === 'me') {
@@ -238,7 +242,7 @@ function switchTab(tabName) {
     document.getElementById('tabMe').style.display = 'block';
     titleEl.innerText = '我';
     actionBtn.style.opacity = '0'; 
-    actionBtn.style.pointerEvents = 'none'; // 防止透明按钮被误触
+    actionBtn.style.pointerEvents = 'none'; 
     actionBtn.onclick = null;
     updateMyProfileDisplay();
   }
