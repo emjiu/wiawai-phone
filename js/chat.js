@@ -1,3 +1,5 @@
+// === 联系人和聊天管理 ===
+
 function loadContacts() {
   const data = localStorage.getItem('wechat_contacts');
   if (data) {
@@ -356,34 +358,6 @@ function extractWorldBookInjects(textContext, contactId) {
     return injections;
 }
 
-// === 核心强化：智能断句引擎 ===
-function intelligentSplit(text) {
-    // 1. 先尝试用换行符切分
-    let splits = text.replace(/\"/g, '').replace(/\[Enter\]/gi, '\n').split(/\n+/);
-    splits = splits.map(msg => msg.trim()).filter(msg => msg.length > 0);
-    
-    // 2. 如果切完发现 AI 还是没换行（只有一大段），强制用句号/感叹号切分，增加活人感
-    if (splits.length === 1 && splits[0].length > 30) {
-        // 利用正则表达式，在句号、感叹号、问号后面切断（保留符号本身）
-        let sentences = splits[0].match(/[^。！？，；]+[。！？，；]*/g);
-        if (sentences && sentences.length > 1) {
-            let optimizedSplits = [];
-            let tempStr = "";
-            for (let s of sentences) {
-                tempStr += s;
-                // 每积攒大约 15-30 个字，就断成一个新气泡，防止一句话太短
-                if (tempStr.length > 15) {
-                    optimizedSplits.push(tempStr.trim());
-                    tempStr = "";
-                }
-            }
-            if (tempStr) optimizedSplits.push(tempStr.trim());
-            return optimizedSplits;
-        }
-    }
-    return splits;
-}
-
 async function sendMessage() {
   if (!currentContactId) return;
   const isGenerating = window.generatingContacts.has(currentContactId);
@@ -433,8 +407,7 @@ async function sendMessage() {
   systemContent += contact.persona;
   if (injections.system_after.length > 0) systemContent += "\n\n" + injections.system_after.join("\n");
   
-  // 提示词要求极度精简，必须分行发送
-  systemContent += `\n\n【强制遵守的交流规则】\n1. 极度口语化，展现人设性格，就像真人拿着手机发微信一样。\n2. 严禁出现“有什么我可以帮忙的”、“作为AI”、“请问”等任何机械或客服风格的话。\n3. 注意仔细阅读聊天记录（上文），承接刚才的话题，严禁前言不搭后语。\n4. 【绝对指令】如果你想说的话超过10个字，必须拆分成多个短句，并用换行符分开，严禁把所有话挤在一段里！`;
+  systemContent += `\n\n【强制遵守的交流规则】\n1. 极度口语化，展现人设性格，就像真人拿着手机发微信一样。\n2. 严禁出现“有什么我可以帮忙的”、“作为AI”、“请问”等任何机械或客服风格的话。\n3. 注意仔细阅读聊天记录（上文），承接刚才的话题，严禁前言不搭后语。\n4. 【绝对指令】如果你想说的话超过10个字，必须拆分成多个短句。拆分时，请在两句话之间插入 [Enter] 这个标记。系统遇到 [Enter] 就会自动切断变成一条新的消息！`;
   
   messagesPayload.push({ role: "system", content: systemContent });
 
@@ -481,8 +454,15 @@ async function sendMessage() {
 
     const botReply = data.choices[0].message.content;
     
-    // 调用智能断句引擎
-    const splitMessages = intelligentSplit(botReply);
+    // === 核心修改：极致纯粹的断句切分逻辑 ===
+    // 1. 去除包裹的引号
+    // 2. 将大小写不敏感的 [enter] 以及标准的换行符 \n 全部统一替换为 ||SPLIT||
+    let cleanReply = botReply.replace(/\"/g, '').replace(/\[Enter\]|\n/gi, '||SPLIT||');
+    
+    // 3. 用 ||SPLIT|| 作为唯一的刀刃，把文字切开，并过滤掉只含空格的空片段
+    const splitMessages = cleanReply.split('||SPLIT||')
+        .map(msg => msg.trim())
+        .filter(msg => msg.length > 0);
     
     for (let i = 0; i < splitMessages.length; i++) {
         const msg = splitMessages[i];
