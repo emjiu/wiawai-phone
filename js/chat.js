@@ -407,7 +407,7 @@ async function sendMessage() {
   systemContent += contact.persona;
   if (injections.system_after.length > 0) systemContent += "\n\n" + injections.system_after.join("\n");
   
-  systemContent += `\n\n【强制遵守的交流规则】\n1. 极度口语化，展现人设性格，就像真人拿着手机发微信一样。\n2. 严禁出现“有什么我可以帮忙的”、“作为AI”、“请问”等任何机械或客服风格的话。\n3. 注意仔细阅读聊天记录（上文），承接刚才的话题，严禁前言不搭后语。\n4. 【绝对指令】如果你想说的话超过10个字，必须拆分成多个短句。拆分时，请在两句话之间插入 [Enter] 这个标记。系统遇到 [Enter] 就会自动切断变成一条新的消息！`;
+  systemContent += `\n\n【强制遵守的交流规则】\n1. 极度口语化，展现人设性格，就像真人拿着手机发微信一样。\n2. 严禁出现“有什么我可以帮忙的”、“作为AI”、“请问”等任何机械或客服风格的话。\n3. 注意仔细阅读聊天记录（上文），承接刚才的话题，严禁前言不搭后语。\n4. 如果有多句话想说，请务必用换行符分开，不要挤成一大坨。`;
   
   messagesPayload.push({ role: "system", content: systemContent });
 
@@ -453,16 +453,11 @@ async function sendMessage() {
     if (data.error) throw new Error(data.error.message || '接口调用异常');
 
     const botReply = data.choices[0].message.content;
+    let cleanReply = botReply.replace(/\"/g, '').replace(/\[Enter\]/gi, '\n');
     
-    // === 核心修改：极致纯粹的断句切分逻辑 ===
-    // 1. 去除包裹的引号
-    // 2. 将大小写不敏感的 [enter] 以及标准的换行符 \n 全部统一替换为 ||SPLIT||
-    let cleanReply = botReply.replace(/\"/g, '').replace(/\[Enter\]|\n/gi, '||SPLIT||');
-    
-    // 3. 用 ||SPLIT|| 作为唯一的刀刃，把文字切开，并过滤掉只含空格的空片段
-    const splitMessages = cleanReply.split('||SPLIT||')
+    const splitMessages = cleanReply.split(/\n+/)
         .map(msg => msg.trim())
-        .filter(msg => msg.length > 0);
+        .filter(msg => msg.length > 0 && msg.toLowerCase() !== '[enter]');
     
     for (let i = 0; i < splitMessages.length; i++) {
         const msg = splitMessages[i];
@@ -472,6 +467,7 @@ async function sendMessage() {
         if (currentContactId === contact.id && document.getElementById('chatRoom').classList.contains('active')) {
             renderMessages();
         } else {
+            // === 核心新增：传入 contact.id 让点击通知时可以精确跳转 ===
             pushNotification(contact.remark || contact.name, msg, contact.avatar, contact.id);
         }
         
