@@ -88,10 +88,86 @@
     </div>
   </div>
 
-  <div id="wechatView" class="view">
+    <div id="wechatView" class="view">
     <div class="nav-bar">
-      <div class="back-btn" onclick="openView('desktop')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div>
+      <div class="back-btn" onclick="openView('desktop')">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
       <div class="title" id="wechatTitle">微信</div>
+      
+      <!-- 右上角功能按钮区域：根据当前 Tab 动态控制显示与隐藏 -->
+      <div class="action-btn" id="wechatChatActionBtn" onclick="openSelectContactView()" title="选择对话">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      </div>
+      <div class="action-btn" id="wechatContactActionBtn" onclick="openContactForm()" style="display: none;" title="添加新角色">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      </div>
+    </div>
+    
+    <!-- Tab 1: 消息/聊天列表 -->
+    <div id="tabChats" class="tab-content">
+      <div id="chatListContainer"></div>
+    </div>
+
+    <!-- Tab 2: 通讯录列表 -->
+    <div id="tabContacts" class="tab-content" style="display: none;">
+      <div id="contactListContainer"></div>
+    </div>
+    
+    <!-- Tab 3: 发现/朋友圈 -->
+    <div id="tabMoments" class="tab-content" style="display: none;">
+      <div class="discover-list">
+        <div class="discover-item" onclick="openView('momentsView')">
+          <div style="display:flex; align-items:center; gap:15px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="none"><circle cx="12" cy="12" r="10" fill="#07c160"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg>
+            <span style="font-size:16px; color:#000;">朋友圈</span>
+          </div>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Tab 4: 个人中心/我 -->
+    <div id="tabMe" class="tab-content" style="display: none;">
+      <div class="me-profile-card" onclick="openEditProfileView()">
+        <div class="me-avatar" id="meAvatarDisplay">我</div>
+        <div class="me-info">
+          <div class="me-name" id="meNameDisplay">我</div>
+          <div class="me-wechat-id" id="meIdDisplay">微信号: 未设置</div>
+          <div class="me-signature" id="meSigDisplay">个性签名...</div>
+        </div>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+      
+      <div class="me-profile-card" style="padding: 15px 20px; margin-top: 10px;" onclick="openMomentsConsoleView()">
+        <div style="display:flex; align-items:center; gap:12px; flex:1;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#576b95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+          <div style="font-size:16px; color:#000; font-weight: 500;">朋友圈控制台</div>
+        </div>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </div>
+
+    <!-- 底部 Tab 切换栏 -->
+    <div class="tab-bar">
+      <div class="tab-item active" onclick="switchTab('chats')">
+        <div class="tab-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
+        <div>消息</div>
+      </div>
+      <div class="tab-item" onclick="switchTab('contacts')">
+        <div class="tab-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <div>通讯录</div>
+      </div>
+      <div class="tab-item" onclick="switchTab('moments')">
+        <div class="tab-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <div>发现</div>
+      </div>
+      <div class="tab-item" onclick="switchTab('me')">
+        <div class="tab-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+        <div>我</div>
+      </div>
+    </div>
+  </div>
       
       <!-- 核心修改：明确指定 2 个 action-btn，用 ID 区分并在 JS 里控制显示隐藏 -->
       <div class="action-btn" id="wechatChatActionBtn" onclick="openSelectContactView()">
