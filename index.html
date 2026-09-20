@@ -268,6 +268,43 @@
   </div>
 </div>
 
+  <!-- 新增 AI 角色界面 -->
+<div id="addBotView" class="view">
+    <div class="nav-bar">
+        <div class="back-btn" onclick="hideView('addBotView')">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </div>
+        <div class="title">添加AI角色</div>
+        <div class="action-btn" style="pointer-events: none;"></div>
+    </div>
+    
+    <div class="form-container">
+        <!-- 上传头像 -->
+        <div style="display: flex; justify-content: center; margin-bottom: 20px;">
+            <div class="avatar-uploader" onclick="document.getElementById('newBotAvatarInput').click()">
+                <img id="newBotAvatarPreview" src="" style="display:none;">
+                <span id="newBotAvatarText">上传头像</span>
+            </div>
+            <input type="file" id="newBotAvatarInput" accept="image/*" style="display:none;" onchange="previewNewBotAvatar(event)">
+        </div>
+
+        <div class="form-group">
+            <label>AI 昵称</label>
+            <input type="text" id="newBotName" placeholder="给这个AI起个名字，如：诸葛亮">
+        </div>
+        <div class="form-group">
+            <label>人设 / 提示词 (Prompt)</label>
+            <textarea id="newBotPrompt" placeholder="描述它的性格、说话语气和背景。比如：你现在是三国时期的诸葛亮，说话带古风..."></textarea>
+        </div>
+        <div class="form-group">
+            <label>个性签名 (显示在列表)</label>
+            <input type="text" id="newBotDesc" placeholder="一句话介绍，如：鞠躬尽瘁，死而后已">
+        </div>
+        
+        <button class="submit-btn" onclick="saveNewBot()">保存并添加</button>
+    </div>
+</div>
+
 <script src="js/global.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/theme.js"></script>
