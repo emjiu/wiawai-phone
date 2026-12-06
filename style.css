@@ -91,9 +91,9 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 
 .tab-content { flex: 1; overflow-y: auto; background: #f7f7f7; -webkit-overflow-scrolling: touch;}
 
-/* ===== 微信底部悬浮毛玻璃胶囊 ===== */
+/* ===== 仅微信聊天 App 使用悬浮毛玻璃底栏 ===== */
 
-.tab-bar {
+#wechatView .tab-bar {
   position: absolute !important;
 
   left: 16px !important;
@@ -108,8 +108,8 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
   margin: 0 !important;
 
   display: flex;
-  justify-content: space-around;
   align-items: center;
+  justify-content: space-around;
 
   background: rgba(255, 255, 255, 0.72) !important;
 
@@ -117,7 +117,6 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
   backdrop-filter: blur(24px) saturate(180%);
 
   border: 1px solid rgba(255, 255, 255, 0.8) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.8) !important;
   border-radius: 40px !important;
 
   box-shadow:
@@ -129,8 +128,8 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
   box-sizing: border-box;
 }
 
-/* 底栏按钮 */
-.tab-bar .tab-item {
+/* 微信底栏按钮 */
+#wechatView .tab-bar .tab-item {
   flex: 1;
   height: 100%;
   display: flex;
@@ -355,10 +354,7 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 @keyframes fadeInDown { 0% { opacity: 0; transform: translateY(-8px); } 100% { opacity: 1; transform: translateY(0); } }
 .animate-pop { animation: fadeInDown 0.3s ease-out forwards; }
 
-#tabChats,
-#tabContacts,
-#tabMoments,
-#tabMe {
+#wechatView .tab-content {
   padding-bottom: 90px;
   box-sizing: border-box;
 }
