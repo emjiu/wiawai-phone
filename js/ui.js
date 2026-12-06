@@ -199,51 +199,64 @@ function openView(viewId) {
 
 function switchTab(tabName) {
   const tabs = document.querySelectorAll('.tab-item');
+
   tabs.forEach(t => t.classList.remove('active'));
-  
-  const allContents = ['tabChats', 'tabContacts', 'tabMoments', 'tabMe'];
-  allContents.forEach(id => document.getElementById(id).style.display = 'none');
-  
-  const actionBtn = document.getElementById('wechatActionBtn');
+
+  const allContents = [
+    'tabChats',
+    'tabContacts',
+    'tabMoments',
+    'tabMe'
+  ];
+
+  allContents.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  // 获取两个独立的加号
+  const chatBtn = document.getElementById('wechatChatActionBtn');
+  const contactBtn = document.getElementById('wechatContactActionBtn');
   const titleEl = document.getElementById('wechatTitle');
-  
+
+  // 默认全部隐藏
+  if (chatBtn) chatBtn.style.display = 'none';
+  if (contactBtn) contactBtn.style.display = 'none';
+
   if (tabName === 'chats') {
     tabs[0].classList.add('active');
     document.getElementById('tabChats').style.display = 'block';
+
     titleEl.innerText = '微信';
-    
-    actionBtn.innerHTML = svgPlus;
-    actionBtn.style.opacity = '1';
-    actionBtn.style.pointerEvents = 'auto'; 
-    actionBtn.onclick = openSelectContactView;
+
+    // 消息页面加号：选择联系人聊天
+    if (chatBtn) chatBtn.style.display = 'flex';
+
     renderChats();
-    
+
   } else if (tabName === 'contacts') {
     tabs[1].classList.add('active');
     document.getElementById('tabContacts').style.display = 'block';
+
     titleEl.innerText = '通讯录';
-    
-    actionBtn.innerHTML = svgPlus;
-    actionBtn.style.opacity = '1';
-    actionBtn.style.pointerEvents = 'auto'; 
-    actionBtn.onclick = () => openContactForm();
+
+    // 通讯录页面加号：添加新联系人
+    if (contactBtn) contactBtn.style.display = 'flex';
+
     renderContacts();
-    
+
   } else if (tabName === 'moments') {
     tabs[2].classList.add('active');
     document.getElementById('tabMoments').style.display = 'block';
+
     titleEl.innerText = '发现';
-    actionBtn.style.opacity = '0'; 
-    actionBtn.style.pointerEvents = 'none'; 
-    actionBtn.onclick = null;
-    
+
   } else if (tabName === 'me') {
     tabs[3].classList.add('active');
     document.getElementById('tabMe').style.display = 'block';
+
     titleEl.innerText = '我';
-    actionBtn.style.opacity = '0'; 
-    actionBtn.style.pointerEvents = 'none'; 
-    actionBtn.onclick = null;
+
     updateMyProfileDisplay();
   }
 }
