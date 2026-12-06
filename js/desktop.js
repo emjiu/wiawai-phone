@@ -2,6 +2,11 @@
    WaiWai 自定义桌面系统
 ================================= */
 
+
+/* =================================
+   WaiWai iPhone 网格桌面系统
+================================= */
+
 function deskRead(key, fallback) {
   try {
     const value = JSON.parse(localStorage.getItem(key));
@@ -475,17 +480,15 @@ function moveDesktopDrag(e) {
 
   DESK.moved = true;
 
-  // 锁定其余元素位置，拖拽过程中不滑动让位
-  if (DESK.anchor) {
-    getAllItems().forEach(item => {
-      if (item.el && DESK.anchor[item.id]) {
-        item.el.style.left = DESK.anchor[item.id].left;
-        item.el.style.top = DESK.anchor[item.id].top;
-      }
-    });
-  }
-
   clearFolderTarget();
+
+  // 实时按落点重排：其他 app / 组件平滑滑动让位，互不重叠
+  reorderDesktopItem(DESK.dragging.id, x, y);
+  arrangeDesktop();
+
+  // 重排后把被拖元素还原为手指跟随位置，避免它被吸附到格子
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
 
   // 只有 App 拖到 App 上才触发创建文件夹
   if (!el.classList.contains('app-icon')) return;
@@ -558,44 +561,13 @@ function finishDesktopDrag() {
   const el = drag.el;
 
   el.classList.remove('dragging');
-
-  const rect = desktop.getBoundingClientRect();
-
-  const x = parseFloat(el.style.left) || 0;
-  const y = parseFloat(el.style.top) || GRID.top;
-
   clearFolderTarget();
-
-  if (DESK.moved) {
-    reorderDesktopItem(drag.id, x, y);
-
-    // 只把被拖的元素落到目标格，其余元素保持原位，不整体补位让位
-    const cellW = getGridWidth();
-    const col = Math.max(0, Math.min(
-      GRID.columns - 1,
-      Math.floor((x + 32) / cellW)
-    ));
-    const row = Math.max(0, Math.floor(
-      (y - GRID.top + 40) / GRID.cellHeight
-    ));
-
-    if (el.classList.contains('desktop-widget')) {
-      const size = getItemSize({ type: 'widget', id: drag.id });
-      el.style.left = `${col * cellW + 4}px`;
-      el.style.top = `${GRID.top + row * GRID.cellHeight}px`;
-      el.style.width = `${cellW * size.cols - 8}px`;
-      el.style.height = `${GRID.cellHeight * size.rows - 8}px`;
-    } else {
-      el.style.left = `${col * cellW + (cellW - 65) / 2}px`;
-      el.style.top = `${GRID.top + row * GRID.cellHeight}px`;
-    }
-
-    DESK.positions[drag.id] = { col, row };
-  }
 
   DESK.dragging = null;
   DESK.anchor = null;
 
+  // 松手后统一吸附到格子，其余元素平滑归位、互不重叠
+  arrangeDesktop();
   saveDesktop();
 }
 
@@ -883,6 +855,8 @@ function renderDesktopWidgets() {
         <span>${escapeDesk(w.title)}</span>`;
     }
 
+    // 位置由 arrangeDesktop() 统一管理
+
     el.addEventListener('click', e => {
       if (DESK.editing && !DESK.moved) {
         e.stopPropagation();
@@ -892,8 +866,8 @@ function renderDesktopWidgets() {
 
     widgetLayer.appendChild(el);
   });
-
-  arrangeDesktop();
+       
+   arrangeDesktop();
 }
 
 window.addEventListener('resize', () => {
