@@ -1,4 +1,4 @@
-
+            
 /* =================================
    WaiWai 自定义桌面系统
 ================================= */
@@ -28,7 +28,8 @@ const DESK = {
   moved: false,
   folderTarget: null,
   folderTimer: null,
-  dragStart: null
+  dragStart: null,
+  anchor: null
 };
 
 const desktop = document.getElementById('desktop');
@@ -37,7 +38,7 @@ const widgetLayer = document.getElementById('desktopWidgetLayer');
 const GRID = {
   columns: 4,
   cellHeight: 100,
-  top: 90,
+  top: 20,
   gap: 0
 };
 
@@ -440,6 +441,14 @@ function startDesktopDrag(el, e) {
     startY: rect.top - deskRect.top
   };
 
+  // 记录其余元素的原位快照，拖拽全程锁定，避免周围元素滑动让位
+  DESK.anchor = {};
+  getAllItems().forEach(item => {
+    if (item.el && item.el !== el) {
+      DESK.anchor[item.id] = { left: item.el.style.left, top: item.el.style.top };
+    }
+  });
+
   DESK.moved = false;
   el.classList.add('dragging');
 }
@@ -471,6 +480,16 @@ function moveDesktopDrag(e) {
   el.style.top = `${y}px`;
 
   DESK.moved = true;
+
+  // 锁定其余元素位置，拖拽过程中不滑动让位
+  if (DESK.anchor) {
+    getAllItems().forEach(item => {
+      if (item.el && DESK.anchor[item.id]) {
+        item.el.style.left = DESK.anchor[item.id].left;
+        item.el.style.top = DESK.anchor[item.id].top;
+      }
+    });
+  }
 
   clearFolderTarget();
 
@@ -558,6 +577,7 @@ function finishDesktopDrag() {
   }
 
   DESK.dragging = null;
+  DESK.anchor = null;
 
   arrangeDesktop();
   saveDesktop();
