@@ -373,6 +373,19 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 }
 
 /* 桌面应用图标 */
+/* 拖拽重排时的平滑滑动过渡 */
+#desktop .app-icon,
+#desktop .desktop-widget,
+#desktop .desktop-folder {
+  transition: left .18s ease, top .18s ease;
+}
+
+/* 被拖动的元素关闭过渡，保证跟手无延迟 */
+#desktop .app-icon.dragging,
+#desktop .desktop-widget.dragging {
+  transition: none;
+}
+
 #desktop .app-icon {
   position: absolute;
   width: 65px;
