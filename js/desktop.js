@@ -143,9 +143,12 @@ function finishDesktopDrag() {
 
     if (id) {
       DESK.positions[id] = {
-        x: parseFloat(el.style.left) / rect.width,
-        y: parseFloat(el.style.top) / rect.height
-      };
+  x: el.classList.contains('app-icon')
+    ? (parseFloat(el.style.left) + el.offsetWidth / 2) / rect.width
+    : parseFloat(el.style.left) / rect.width,
+
+  y: parseFloat(el.style.top) / rect.height
+};
 
       if (el.dataset.widgetId) {
         const w = DESK.widgets.find(v => v.id === id);
