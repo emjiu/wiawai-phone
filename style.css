@@ -640,4 +640,178 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
   color: white;
   width: 100%;
 }
+/* ===== iPhone 网格桌面与文件夹 ===== */
+
+#desktop .app-icon {
+  width: 65px;
+  position: absolute;
+  z-index: 5;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#desktopWidgetLayer {
+  z-index: 2;
+}
+
+.desktop-folder {
+  position: absolute;
+  width: 65px;
+  height: 85px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  z-index: 8;
+  cursor: pointer;
+}
+
+.desktop-folder-preview {
+  width: 60px;
+  height: 60px;
+  padding: 7px;
+  border-radius: 14px;
+  background: rgba(255,255,255,.25);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 3px;
+  border: 1px solid rgba(255,255,255,.3);
+}
+
+.desktop-folder-preview span {
+  background: rgba(255,255,255,.8);
+  border-radius: 4px;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.desktop-folder-name {
+  color: white;
+  font-size: 12px;
+  margin-top: 5px;
+  text-shadow: 0 1px 3px #000;
+  max-width: 75px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#desktopFolderOverlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(0,0,0,.35);
+  backdrop-filter: blur(8px);
+  align-items: center;
+  justify-content: center;
+}
+
+#desktopFolderOverlay.show {
+  display: flex;
+}
+
+.desktop-folder-panel {
+  width: 280px;
+  min-height: 200px;
+  max-height: 70vh;
+  overflow-y: auto;
+  border-radius: 25px;
+  padding: 20px;
+  background: rgba(245,245,245,.9);
+  backdrop-filter: blur(25px);
+}
+
+.desktop-folder-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.desktop-folder-header input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-size: 17px;
+  font-weight: 600;
+  outline: none;
+}
+
+.desktop-folder-header button {
+  border: none;
+  background: transparent;
+  font-size: 22px;
+  padding: 4px 8px;
+}
+
+.desktop-folder-apps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px 10px;
+}
+
+.desktop-folder-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.desktop-folder-app .icon {
+  width: 55px;
+  height: 55px;
+  border-radius: 13px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+.desktop-folder-app .label {
+  font-size: 11px;
+  max-width: 75px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desktop-folder-app button {
+  border: none;
+  background: rgba(0,0,0,.08);
+  border-radius: 10px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.desktop-folder-hint {
+  font-size: 12px;
+  color: #888;
+  text-align: center;
+  margin-top: 15px;
+}
+
+#desktop .app-icon.dragging,
+.desktop-widget.dragging {
+  opacity: .8;
+  transform: scale(1.08);
+  z-index: 500 !important;
+}
+
+.desktop-drop-target {
+  outline: 3px solid rgba(255,255,255,.9);
+  outline-offset: 4px;
+  border-radius: 15px;
+}
 
