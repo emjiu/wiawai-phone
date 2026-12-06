@@ -804,8 +804,7 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 
 #desktop .app-icon.dragging,
 .desktop-widget.dragging {
-  opacity: .8;
-  transform: scale(1.08);
+  opacity: .85;
   z-index: 500 !important;
 }
 
@@ -814,4 +813,3 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
   outline-offset: 4px;
   border-radius: 15px;
 }
-
