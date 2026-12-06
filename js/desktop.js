@@ -1,11 +1,5 @@
-            
 /* =================================
    WaiWai 自定义桌面系统
-================================= */
-
-
-/* =================================
-   WaiWai iPhone 网格桌面系统
 ================================= */
 
 function deskRead(key, fallback) {
@@ -574,12 +568,34 @@ function finishDesktopDrag() {
 
   if (DESK.moved) {
     reorderDesktopItem(drag.id, x, y);
+
+    // 只把被拖的元素落到目标格，其余元素保持原位，不整体补位让位
+    const cellW = getGridWidth();
+    const col = Math.max(0, Math.min(
+      GRID.columns - 1,
+      Math.floor((x + 32) / cellW)
+    ));
+    const row = Math.max(0, Math.floor(
+      (y - GRID.top + 40) / GRID.cellHeight
+    ));
+
+    if (el.classList.contains('desktop-widget')) {
+      const size = getItemSize({ type: 'widget', id: drag.id });
+      el.style.left = `${col * cellW + 4}px`;
+      el.style.top = `${GRID.top + row * GRID.cellHeight}px`;
+      el.style.width = `${cellW * size.cols - 8}px`;
+      el.style.height = `${GRID.cellHeight * size.rows - 8}px`;
+    } else {
+      el.style.left = `${col * cellW + (cellW - 65) / 2}px`;
+      el.style.top = `${GRID.top + row * GRID.cellHeight}px`;
+    }
+
+    DESK.positions[drag.id] = { col, row };
   }
 
   DESK.dragging = null;
   DESK.anchor = null;
 
-  arrangeDesktop();
   saveDesktop();
 }
 
@@ -867,8 +883,6 @@ function renderDesktopWidgets() {
         <span>${escapeDesk(w.title)}</span>`;
     }
 
-    // 位置由 arrangeDesktop() 统一管理
-
     el.addEventListener('click', e => {
       if (DESK.editing && !DESK.moved) {
         e.stopPropagation();
@@ -878,8 +892,8 @@ function renderDesktopWidgets() {
 
     widgetLayer.appendChild(el);
   });
-       
-   arrangeDesktop();
+
+  arrangeDesktop();
 }
 
 window.addEventListener('resize', () => {
