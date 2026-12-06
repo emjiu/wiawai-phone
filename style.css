@@ -90,7 +90,56 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .bg-wechat { background: #000; } .bg-settings { background: #222; } .bg-worldbook { background: #444; } .bg-theme { background: #666; } 
 
 .tab-content { flex: 1; overflow-y: auto; background: #f7f7f7; -webkit-overflow-scrolling: touch;}
-.tab-bar { height: calc(82px + env(safe-area-inset-bottom, 15px)); padding-bottom: env(safe-area-inset-bottom, 20px); background: #f7f7f7; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-around; align-items: center; flex-shrink: 0; z-index: 50; }
+
+/* ===== 微信底部悬浮毛玻璃胶囊 ===== */
+
+.tab-bar {
+  position: absolute !important;
+
+  left: 16px !important;
+  right: 16px !important;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+
+  width: auto !important;
+  height: 68px !important;
+  min-height: 68px !important;
+
+  padding: 0 5px !important;
+  margin: 0 !important;
+
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+
+  background: rgba(255, 255, 255, 0.72) !important;
+
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+
+  border: 1px solid rgba(255, 255, 255, 0.8) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.8) !important;
+  border-radius: 40px !important;
+
+  box-shadow:
+    0 5px 25px rgba(0, 0, 0, 0.10),
+    0 1px 5px rgba(0, 0, 0, 0.04);
+
+  z-index: 999 !important;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+/* 底栏按钮 */
+.tab-bar .tab-item {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
 .tab-item { display: flex; flex-direction: column; align-items: center; color: #999; font-size: 11px; cursor: pointer; position: relative; z-index: 99; flex: 1; height: 100%; justify-content: center;}
 .tab-item.active { color: #000; font-weight: 500; } 
 .tab-item.active svg { stroke: #000; }
@@ -306,70 +355,10 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 @keyframes fadeInDown { 0% { opacity: 0; transform: translateY(-8px); } 100% { opacity: 1; transform: translateY(0); } }
 .animate-pop { animation: fadeInDown 0.3s ease-out forwards; }
 
-
-/* ===== 悬浮毛玻璃胶囊底栏 ===== */
-
-.tab-bar {
-  position: fixed !important;
-
-  left: 16px;
-  right: 16px;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-
-  width: auto;
-  height: 68px !important;
-  padding: 0 5px !important;
-
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-
-  /* 毛玻璃效果 */
-  background: rgba(255, 255, 255, 0.72) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
-
-  /* 胶囊形状 */
-  border-radius: 35px !important;
-  border: 1px solid rgba(255, 255, 255, 0.65) !important;
-
-  /* 悬浮阴影 */
-  box-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.10),
-    0 1px 4px rgba(0, 0, 0, 0.04);
-
-  z-index: 999 !important;
-  flex-shrink: 0;
-}
-
-/* 底栏按钮 */
-.tab-bar .tab-item {
-  flex: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-}
-
-/* 图标大小 */
-.tab-bar .tab-icon svg {
-  width: 26px;
-  height: 26px;
-}
-
-/* 文字 */
-.tab-bar .tab-item {
-  font-size: 11px;
-}
-
-/* 点击反馈 */
-.tab-bar .tab-item:active {
-  opacity: 0.55;
-}
-
-.tab-content {
-  padding-bottom: 95px;
+#tabChats,
+#tabContacts,
+#tabMoments,
+#tabMe {
+  padding-bottom: 90px;
   box-sizing: border-box;
 }
