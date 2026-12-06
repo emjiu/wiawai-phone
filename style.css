@@ -90,7 +90,7 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .bg-wechat { background: #000; } .bg-settings { background: #222; } .bg-worldbook { background: #444; } .bg-theme { background: #666; } 
 
 .tab-content { flex: 1; overflow-y: auto; background: #f7f7f7; -webkit-overflow-scrolling: touch;}
-.tab-bar { height: calc(55px + env(safe-area-inset-bottom, 15px)); padding-bottom: env(safe-area-inset-bottom, 15px); background: #f7f7f7; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-around; align-items: center; flex-shrink: 0; z-index: 50; }
+.tab-bar { height: calc(82px + env(safe-area-inset-bottom, 15px)); padding-bottom: env(safe-area-inset-bottom, 20px); background: #f7f7f7; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-around; align-items: center; flex-shrink: 0; z-index: 50; }
 .tab-item { display: flex; flex-direction: column; align-items: center; color: #999; font-size: 11px; cursor: pointer; position: relative; z-index: 99; flex: 1; height: 100%; justify-content: center;}
 .tab-item.active { color: #000; font-weight: 500; } 
 .tab-item.active svg { stroke: #000; }
