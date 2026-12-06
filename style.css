@@ -91,7 +91,17 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 .message.user .bubble { background: #000; color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
 .message.bot .bubble { background: #fff; color: #000; border: 1px solid #e5e5e5; }
 
-.chat-input-area { background: #f6f6f6; border-top: 1px solid #e5e5e5; padding: 10px 15px; display: flex; gap: 10px; align-items: center; position: relative; z-index: 50;}
+.chat-input-area {
+  background: #f6f6f6;
+  border-top: 1px solid #e5e5e5;
+  padding: 10px 15px 22px;
+  padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  position: relative;
+  z-index: 50;
+}
 .chat-input-area textarea { flex: 1; border: 1px solid #ddd; border-radius: 4px; padding: 8px; font-size: 16px; resize: none; max-height: 80px; outline: none; }
 .send-btn { background: #000; color: white; border: none; border-radius: 4px; padding: 8px 16px; font-size: 16px; cursor: pointer; transition: background 0.2s; position: relative; z-index: 99;}
 .send-btn:active { background: #333; }
