@@ -358,3 +358,286 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
   padding-bottom: 90px;
   box-sizing: border-box;
 }
+
+/* ===== 自定义桌面 ===== */
+
+#desktop {
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 0 !important;
+  touch-action: none;
+}
+
+/* 桌面应用图标 */
+#desktop .app-icon {
+  position: absolute;
+  width: 65px;
+  z-index: 5;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#desktop .app-icon .icon {
+  width: 60px;
+  height: 60px;
+}
+
+/* 编辑模式晃动 */
+#desktop.editing .app-icon {
+  animation: iconShake .22s infinite alternate ease-in-out;
+}
+
+@keyframes iconShake {
+  from { transform: rotate(-1.5deg); }
+  to { transform: rotate(1.5deg); }
+}
+
+/* 编辑工具栏 */
+#desktopEditTools {
+  display: none;
+  position: absolute;
+  top: 45px;
+  left: 12px;
+  right: 12px;
+  z-index: 1000;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+#desktop.editing #desktopEditTools {
+  display: flex;
+}
+
+#desktopEditTools button {
+  pointer-events: auto;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(255,255,255,.85);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+  padding: 10px 17px;
+  font-size: 13px;
+  color: #222;
+  box-shadow: 0 3px 12px #0002;
+}
+
+/* 小组件容器 */
+#desktopWidgetLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.desktop-widget {
+  position: absolute;
+  width: 44%;
+  min-height: 125px;
+  background: rgba(255,255,255,.94);
+  border: 1px solid rgba(220,220,220,.7);
+  border-radius: 25px;
+  padding: 13px;
+  color: #333;
+  overflow: hidden;
+  pointer-events: auto;
+  box-shadow: 0 3px 12px #0001;
+  touch-action: none;
+  user-select: none;
+}
+
+#desktop.editing .desktop-widget {
+  outline: 2px dashed rgba(255,255,255,.8);
+}
+
+/* 个人主页组件 */
+.widget-profile {
+  width: 92%;
+  min-height: 290px;
+  padding: 0;
+  text-align: center;
+}
+
+.widget-cover {
+  width: 100%;
+  height: 115px;
+  background: #ddd center/cover;
+}
+
+.widget-avatar {
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #ddd;
+  border: 3px solid white;
+  margin-top: -40px;
+  position: relative;
+}
+
+.widget-profile-content {
+  padding: 0 12px 18px;
+}
+
+.widget-profile h3 {
+  font-size: 19px;
+  margin: 9px 0 5px;
+}
+
+.widget-profile p {
+  font-size: 12px;
+  color: #888;
+  margin: 5px 0;
+  word-break: break-word;
+}
+
+/* 数字文字卡片 */
+.widget-number {
+  width: 44%;
+  min-height: 170px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.widget-number strong {
+  font-size: 38px;
+  text-align: right;
+}
+
+.widget-number p {
+  font-size: 13px;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+/* 横向资料卡 */
+.widget-horizontal {
+  width: 92%;
+  min-height: 150px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.widget-horizontal img {
+  width: 75px;
+  height: 75px;
+  object-fit: cover;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.widget-horizontal .widget-lines {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 2;
+  overflow-wrap: anywhere;
+}
+
+/* 圆形照片组件 */
+.widget-photo {
+  width: 44%;
+  text-align: center;
+}
+
+.widget-photo img {
+  width: 105px;
+  height: 105px;
+  max-width: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.widget-photo h3 {
+  font-size: 15px;
+  margin: 10px 0;
+}
+
+/* 四宫格组件 */
+.widget-grid {
+  width: 92%;
+  min-height: 185px;
+  display: grid;
+  grid-template-columns: 1fr 85px 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 9px;
+  align-items: center;
+  text-align: center;
+}
+
+.widget-grid img {
+  width: 75px;
+  height: 75px;
+  object-fit: cover;
+  border-radius: 50%;
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+
+.widget-grid span {
+  padding: 12px 5px;
+  border-radius: 20px;
+  background: #eee;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+/* 编辑弹窗 */
+#desktopWidgetEditor {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(0,0,0,.45);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+#desktopWidgetEditor.show {
+  display: flex;
+}
+
+.widget-editor-panel {
+  width: 100%;
+  max-width: 400px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: white;
+  border-radius: 24px;
+  padding: 20px;
+}
+
+.widget-editor-panel input,
+.widget-editor-panel textarea,
+.widget-editor-panel select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  margin: 7px 0 13px;
+  font-size: 14px;
+  background: #fafafa;
+}
+
+.widget-editor-panel label {
+  font-size: 13px;
+  color: #666;
+}
+
+.widget-editor-panel button {
+  border: none;
+  border-radius: 15px;
+  padding: 12px;
+  margin-top: 8px;
+  background: #222;
+  color: white;
+  width: 100%;
+}
+
