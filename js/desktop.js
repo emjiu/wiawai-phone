@@ -3,50 +3,408 @@
    WaiWai 自定义桌面系统
 ================================= */
 
+
+/* =================================
+   WaiWai iPhone 网格桌面系统
+================================= */
+
+function deskRead(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return value ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 const DESK = {
-  positions: JSON.parse(localStorage.getItem('desk_positions') || '{}'),
-  widgets: JSON.parse(localStorage.getItem('desk_widgets') || '[]'),
+  positions: deskRead('desk_positions', {}),
+  widgets: deskRead('desk_widgets', []),
+  folders: deskRead('desk_folders', []),
+  order: deskRead('desk_order', []),
   editing: false,
   timer: null,
   dragging: null,
-  moved: false
+  moved: false,
+  folderTarget: null,
+  folderTimer: null,
+  dragStart: null
 };
 
 const desktop = document.getElementById('desktop');
 const widgetLayer = document.getElementById('desktopWidgetLayer');
 
+const GRID = {
+  columns: 4,
+  cellHeight: 100,
+  top: 90,
+  gap: 0
+};
+
 function saveDesktop() {
   localStorage.setItem('desk_positions', JSON.stringify(DESK.positions));
   localStorage.setItem('desk_widgets', JSON.stringify(DESK.widgets));
+  localStorage.setItem('desk_folders', JSON.stringify(DESK.folders));
+  localStorage.setItem('desk_order', JSON.stringify(DESK.order));
 }
 
-// 初始化桌面图标位置
-function initDesktop() {
-  const icons = [...desktop.querySelectorAll('.app-icon')];
-  const width = desktop.clientWidth;
+function getApps() {
+  return [...desktop.querySelectorAll('.app-icon')];
+}
 
-  icons.forEach((icon, i) => {
-    const id = icon.querySelector('.label')?.textContent || String(i);
+function getAppId(el) {
+  return el.dataset.deskId;
+}
 
-    if (!DESK.positions[id]) {
-      const col = i % 4;
-      const row = Math.floor(i / 4);
-      DESK.positions[id] = {
-        x: (col + 0.5) * 0.25,
-        y: 0.10 + row * 0.105
-      };
+function getAllItems() {
+  const apps = getApps().map(el => ({
+    id: getAppId(el),
+    type: 'app',
+    el
+  }));
+
+  const widgets = DESK.widgets.map(w => ({
+    id: w.id,
+    type: 'widget',
+    el: widgetLayer.querySelector(`[data-widget-id="${w.id}"]`)
+  }));
+
+  const folders = DESK.folders.map(f => ({
+    id: f.id,
+    type: 'folder',
+    el: desktop.querySelector(`[data-folder-id="${f.id}"]`)
+  }));
+
+  return [...apps, ...widgets, ...folders];
+}
+
+function getItemSize(item) {
+  if (item.type === 'app' || item.type === 'folder') {
+    return { cols: 1, rows: 1 };
+  }
+
+  const w = DESK.widgets.find(v => v.id === item.id);
+  if (!w) return { cols: 2, rows: 2 };
+
+  if (['profile', 'horizontal', 'grid'].includes(w.type)) {
+    return {
+      cols: 4,
+      rows: w.type === 'profile' ? 3 : 2
+    };
+  }
+
+  return { cols: 2, rows: 2 };
+}
+
+function getGridWidth() {
+  return desktop.clientWidth / GRID.columns;
+}
+
+function isFolderMember(id) {
+  return DESK.folders.some(f => f.apps.includes(id));
+}
+
+function ensureItemOrder() {
+  const items = getAllItems();
+  const ids = items.map(v => v.id);
+
+  DESK.order = DESK.order.filter(id => ids.includes(id));
+
+  // 将还没有记录的项目加入排列
+  items.forEach(item => {
+    if (!DESK.order.includes(item.id) && !isFolderMember(item.id)) {
+      DESK.order.push(item.id);
+    }
+  });
+
+  // 旧版本坐标迁移：按原位置从上到下、从左到右排序
+  if (!localStorage.getItem('desk_order')) {
+    DESK.order.sort((a, b) => {
+      const pa = DESK.positions[a] || { x: 0, y: 0 };
+      const pb = DESK.positions[b] || { x: 0, y: 0 };
+
+      if (Math.abs(pa.y - pb.y) > 0.04) {
+        return pa.y - pb.y;
+      }
+
+      return pa.x - pb.x;
+    });
+  }
+}
+
+function renderDesktopFolders() {
+  desktop.querySelectorAll('.desktop-folder').forEach(el => el.remove());
+
+  DESK.folders.forEach(folder => {
+    const el = document.createElement('div');
+    el.className = 'desktop-folder';
+    el.dataset.folderId = folder.id;
+
+    const preview = folder.apps.slice(0, 9).map(id => {
+      const app = getApps().find(a => getAppId(a) === id);
+      const icon = app?.querySelector('.icon');
+      return `<span>${icon?.textContent?.trim()?.slice(0, 2) || '·'}</span>`;
+    }).join('');
+
+    el.innerHTML = `
+      <div class="desktop-folder-preview">${preview}</div>
+      <div class="desktop-folder-name">${escapeDesk(folder.name)}</div>
+    `;
+
+    el.addEventListener('click', e => {
+      if (DESK.editing) {
+        e.stopPropagation();
+        openDesktopFolder(folder.id);
+      }
+    });
+
+    desktop.appendChild(el);
+  });
+}
+
+function renderFolderOverlay() {
+  let overlay = document.getElementById('desktopFolderOverlay');
+
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'desktopFolderOverlay';
+    desktop.appendChild(overlay);
+  }
+
+  return overlay;
+}
+
+function openDesktopFolder(folderId) {
+  const folder = DESK.folders.find(f => f.id === folderId);
+  if (!folder) return;
+
+  const overlay = renderFolderOverlay();
+
+  const appHTML = folder.apps.map(id => {
+    const app = getApps().find(a => getAppId(a) === id);
+    if (!app) return '';
+
+    const icon = app.querySelector('.icon');
+    const label = app.querySelector('.label')?.textContent || '';
+
+    return `
+      <div class="desktop-folder-app" data-folder-app="${id}">
+        <div class="icon">${icon?.innerHTML || ''}</div>
+        <div class="label">${escapeDesk(label)}</div>
+        <button data-remove-app="${id}">移出</button>
+      </div>
+    `;
+  }).join('');
+
+  overlay.innerHTML = `
+    <div class="desktop-folder-panel">
+      <div class="desktop-folder-header">
+        <input id="folderNameInput" value="${escapeDesk(folder.name)}">
+        <button id="closeFolderBtn">×</button>
+      </div>
+      <div class="desktop-folder-apps">${appHTML}</div>
+      <div class="desktop-folder-hint">长按桌面图标可编辑和整理桌面</div>
+    </div>
+  `;
+
+  overlay.classList.add('show');
+
+  overlay.querySelector('#closeFolderBtn').onclick = () => {
+    overlay.classList.remove('show');
+  };
+
+  overlay.querySelector('#folderNameInput').onchange = e => {
+    folder.name = e.target.value.trim() || '文件夹';
+    saveDesktop();
+    renderDesktopFolders();
+  };
+
+  overlay.querySelectorAll('[data-remove-app]').forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.removeApp;
+      folder.apps = folder.apps.filter(v => v !== id);
+
+      if (folder.apps.length === 0) {
+        DESK.folders = DESK.folders.filter(f => f.id !== folder.id);
+        DESK.order = DESK.order.filter(v => v !== folder.id);
+      } else if (folder.apps.length === 1) {
+        const remaining = folder.apps[0];
+        const index = DESK.order.indexOf(folder.id);
+        DESK.order[index] = remaining;
+        DESK.folders = DESK.folders.filter(f => f.id !== folder.id);
+      }
+
+      if (!DESK.order.includes(id)) {
+        DESK.order.push(id);
+      }
+
+      saveDesktop();
+      overlay.classList.remove('show');
+      renderDesktopFolders();
+      arrangeDesktop();
+    };
+  });
+
+  overlay.querySelectorAll('[data-folder-app]').forEach(item => {
+    item.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+
+      const id = item.dataset.folderApp;
+      const app = getApps().find(a => getAppId(a) === id);
+
+      overlay.classList.remove('show');
+
+      if (app) {
+        app.click();
+      }
+    });
+  });
+}
+
+function createDesktopFolder(idA, idB) {
+  const appA = getApps().find(a => getAppId(a) === idA);
+  const appB = getApps().find(a => getAppId(a) === idB);
+
+  if (!appA || !appB || idA === idB) return;
+
+  // 已在同一文件夹中则不重复创建
+  if (isFolderMember(idA) || isFolderMember(idB)) return;
+
+  const folder = {
+    id: 'folder_' + Date.now(),
+    name: '文件夹',
+    apps: [idA, idB]
+  };
+
+  const index = Math.min(
+    DESK.order.indexOf(idA),
+    DESK.order.indexOf(idB)
+  );
+
+  DESK.order = DESK.order.filter(id => id !== idA && id !== idB);
+  DESK.order.splice(Math.max(0, index), 0, folder.id);
+
+  DESK.folders.push(folder);
+
+  saveDesktop();
+  renderDesktopFolders();
+  arrangeDesktop();
+}
+
+function arrangeDesktop() {
+  if (!desktop) return;
+
+  ensureItemOrder();
+
+  const cellW = getGridWidth();
+  const occupied = [];
+
+  const items = getAllItems();
+
+  const itemMap = new Map(items.map(item => [item.id, item]));
+
+  // 文件夹内部的 App 不显示在桌面
+  getApps().forEach(app => {
+    app.style.display = isFolderMember(getAppId(app)) ? 'none' : '';
+  });
+
+  function canPlace(col, row, cols, rows) {
+    if (col + cols > GRID.columns) return false;
+
+    for (let y = row; y < row + rows; y++) {
+      for (let x = col; x < col + cols; x++) {
+        if (occupied.some(p => p.x === x && p.y === y)) {
+          return false;
+        }
+      }
     }
 
-    const p = DESK.positions[id];
-    icon.style.left = `calc(${p.x * 100}% - 32px)`;
-    icon.style.top = `${p.y * desktop.clientHeight}px`;
-    icon.dataset.deskId = id;
+    return true;
+  }
+
+  function occupy(col, row, cols, rows) {
+    for (let y = row; y < row + rows; y++) {
+      for (let x = col; x < col + cols; x++) {
+        occupied.push({ x, y });
+      }
+    }
+  }
+
+  let cursor = 0;
+
+  DESK.order.forEach(id => {
+    const item = itemMap.get(id);
+    if (!item || !item.el) return;
+
+    if (item.type === 'app' && isFolderMember(id)) return;
+
+    const size = getItemSize(item);
+
+    let col = 0;
+    let row = 0;
+    let found = false;
+
+    while (!found && row < 100) {
+      col = cursor % GRID.columns;
+      row = Math.floor(cursor / GRID.columns);
+
+      if (canPlace(col, row, size.cols, size.rows)) {
+        found = true;
+      } else {
+        cursor++;
+      }
+    }
+
+    if (!found) return;
+
+    occupy(col, row, size.cols, size.rows);
+    cursor = row * GRID.columns + col + size.cols;
+
+    const x = col * cellW;
+    const y = GRID.top + row * GRID.cellHeight;
+
+    if (item.type === 'app') {
+      item.el.style.left = `${x + (cellW - 65) / 2}px`;
+      item.el.style.top = `${y}px`;
+    }
+
+    if (item.type === 'folder') {
+      item.el.style.left = `${x + (cellW - 65) / 2}px`;
+      item.el.style.top = `${y}px`;
+    }
+
+    if (item.type === 'widget') {
+      item.el.style.left = `${x + 4}px`;
+      item.el.style.top = `${y}px`;
+      item.el.style.width = `${cellW * size.cols - 8}px`;
+      item.el.style.height = `${GRID.cellHeight * size.rows - 8}px`;
+    }
+
+    DESK.positions[id] = {
+      col,
+      row,
+      x: col / GRID.columns,
+      y: y / desktop.clientHeight
+    };
+  });
+
+  saveDesktop();
+}
+
+function initDesktop() {
+  getApps().forEach((icon, i) => {
+    if (!icon.dataset.deskId) {
+      const label = icon.querySelector('.label')?.textContent?.trim();
+      icon.dataset.deskId = label || `app_${i}`;
+    }
   });
 
   renderDesktopWidgets();
+  renderDesktopFolders();
+  ensureItemOrder();
+  arrangeDesktop();
 }
 
-// 进入编辑模式
 function enterDesktopEdit() {
   if (DESK.editing) return;
 
@@ -54,25 +412,49 @@ function enterDesktopEdit() {
   desktop.classList.add('editing');
 }
 
-// 退出编辑模式
 function exitDesktopEdit() {
   DESK.editing = false;
   desktop.classList.remove('editing');
+
+  document.querySelectorAll('.desktop-drop-target').forEach(el => {
+    el.classList.remove('desktop-drop-target');
+  });
+
   saveDesktop();
 }
 
-// 拖动开始
+function getDragItem(e) {
+  return e.target.closest('.app-icon, .desktop-widget');
+}
+
 function startDesktopDrag(el, e) {
   const rect = el.getBoundingClientRect();
+  const deskRect = desktop.getBoundingClientRect();
 
   DESK.dragging = {
     el,
+    id: el.dataset.deskId || el.dataset.widgetId,
     offsetX: e.clientX - rect.left,
-    offsetY: e.clientY - rect.top
+    offsetY: e.clientY - rect.top,
+    startX: rect.left - deskRect.left,
+    startY: rect.top - deskRect.top
   };
+
+  DESK.moved = false;
+  el.classList.add('dragging');
 }
 
-// 拖动过程
+function clearFolderTarget() {
+  clearTimeout(DESK.folderTimer);
+  DESK.folderTimer = null;
+
+  document.querySelectorAll('.desktop-drop-target').forEach(el => {
+    el.classList.remove('desktop-drop-target');
+  });
+
+  DESK.folderTarget = null;
+}
+
 function moveDesktopDrag(e) {
   if (!DESK.editing || !DESK.dragging) return;
 
@@ -83,27 +465,114 @@ function moveDesktopDrag(e) {
   let y = e.clientY - rect.top - DESK.dragging.offsetY;
 
   x = Math.max(0, Math.min(x, rect.width - el.offsetWidth));
-  y = Math.max(55, Math.min(y, rect.height - el.offsetHeight - 20));
+  y = Math.max(0, Math.min(y, rect.height - el.offsetHeight));
 
-  el.style.left = x + 'px';
-  el.style.top = y + 'px';
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
 
   DESK.moved = true;
+
+  clearFolderTarget();
+
+  // 只有 App 拖到 App 上才触发创建文件夹
+  if (!el.classList.contains('app-icon')) return;
+
+  const centerX = e.clientX;
+  const centerY = e.clientY;
+
+  const target = getApps().find(app => {
+    if (app === el || isFolderMember(getAppId(app))) return false;
+
+    const r = app.getBoundingClientRect();
+
+    return centerX >= r.left &&
+      centerX <= r.right &&
+      centerY >= r.top &&
+      centerY <= r.bottom;
+  });
+
+  if (target) {
+    target.classList.add('desktop-drop-target');
+    DESK.folderTarget = target;
+
+    DESK.folderTimer = setTimeout(() => {
+      if (!DESK.dragging || !DESK.folderTarget) return;
+
+      createDesktopFolder(
+        getAppId(el),
+        getAppId(DESK.folderTarget)
+      );
+
+      DESK.dragging = null;
+      el.classList.remove('dragging');
+      clearFolderTarget();
+    }, 650);
+  }
 }
 
-// 桌面长按与拖动
+function reorderDesktopItem(id, x, y) {
+  const cellW = getGridWidth();
+
+  const col = Math.max(0, Math.min(
+    GRID.columns - 1,
+    Math.floor((x + 32) / cellW)
+  ));
+
+  const row = Math.max(0, Math.floor(
+    (y - GRID.top + 40) / GRID.cellHeight
+  ));
+
+  const items = DESK.order.filter(v => v !== id);
+  const targetIndex = Math.min(
+    items.length,
+    row * GRID.columns + col
+  );
+
+  items.splice(targetIndex, 0, id);
+  DESK.order = items;
+}
+
+function finishDesktopDrag() {
+  clearTimeout(DESK.timer);
+  DESK.timer = null;
+
+  if (!DESK.dragging) {
+    clearFolderTarget();
+    return;
+  }
+
+  const drag = DESK.dragging;
+  const el = drag.el;
+
+  el.classList.remove('dragging');
+
+  const rect = desktop.getBoundingClientRect();
+
+  const x = parseFloat(el.style.left) || 0;
+  const y = parseFloat(el.style.top) || GRID.top;
+
+  clearFolderTarget();
+
+  if (DESK.moved) {
+    reorderDesktopItem(drag.id, x, y);
+  }
+
+  DESK.dragging = null;
+
+  arrangeDesktop();
+  saveDesktop();
+}
+
 desktop.addEventListener('pointerdown', e => {
-  const el = e.target.closest('.app-icon, .desktop-widget');
+  const el = getDragItem(e);
   if (!el || e.target.closest('#desktopEditTools')) return;
+
+  if (e.target.closest('.widget-delete')) return;
 
   DESK.moved = false;
 
   if (DESK.editing) {
-    if (el.classList.contains('desktop-widget')) {
-      if (e.target.closest('.widget-delete')) return;
-    }
     startDesktopDrag(el, e);
-    el.setPointerCapture?.(e.pointerId);
     return;
   }
 
@@ -123,7 +592,12 @@ desktop.addEventListener('pointerdown', e => {
 
 desktop.addEventListener('pointermove', e => {
   if (DESK.timer && !DESK.dragging) {
-    if (Math.abs(e.movementX) + Math.abs(e.movementY) > 8) {
+    const start = DESK.dragStart;
+
+    if (start && Math.hypot(
+      e.clientX - start.x,
+      e.clientY - start.y
+    ) > 8) {
       clearTimeout(DESK.timer);
       DESK.timer = null;
     }
@@ -132,42 +606,9 @@ desktop.addEventListener('pointermove', e => {
   moveDesktopDrag(e);
 });
 
-function finishDesktopDrag() {
-  clearTimeout(DESK.timer);
-  DESK.timer = null;
-
-  if (DESK.dragging) {
-    const el = DESK.dragging.el;
-    const rect = desktop.getBoundingClientRect();
-    const id = el.dataset.deskId || el.dataset.widgetId;
-
-    if (id) {
-      DESK.positions[id] = {
-  x: el.classList.contains('app-icon')
-    ? (parseFloat(el.style.left) + el.offsetWidth / 2) / rect.width
-    : parseFloat(el.style.left) / rect.width,
-
-  y: parseFloat(el.style.top) / rect.height
-};
-
-      if (el.dataset.widgetId) {
-        const w = DESK.widgets.find(v => v.id === id);
-        if (w) {
-          w.x = DESK.positions[id].x;
-          w.y = DESK.positions[id].y;
-        }
-      }
-    }
-
-    DESK.dragging = null;
-    saveDesktop();
-  }
-}
-
 desktop.addEventListener('pointerup', finishDesktopDrag);
 desktop.addEventListener('pointercancel', finishDesktopDrag);
 
-// 编辑模式禁止误打开 App
 desktop.addEventListener('click', e => {
   if (DESK.editing) {
     const icon = e.target.closest('.app-icon');
@@ -178,12 +619,20 @@ desktop.addEventListener('click', e => {
   }
 }, true);
 
-// 阻止长按弹出浏览器菜单
 desktop.addEventListener('contextmenu', e => {
   if (e.target.closest('.app-icon, .desktop-widget')) {
     e.preventDefault();
   }
 });
+
+window.addEventListener('resize', () => {
+  if (desktop.classList.contains('active')) {
+    arrangeDesktop();
+  }
+});
+
+window.addEventListener('load', initDesktop);
+
 
 // 组件编辑器
 function addDesktopWidget(id = null) {
@@ -398,9 +847,7 @@ function renderDesktopWidgets() {
         <span>${escapeDesk(w.title)}</span>`;
     }
 
-    const p = DESK.positions[w.id] || {x:w.x, y:w.y};
-    el.style.left = `${p.x * 100}%`;
-    el.style.top = `${p.y * desktop.clientHeight}px`;
+    // 位置由 arrangeDesktop() 统一管理
 
     el.addEventListener('click', e => {
       if (DESK.editing && !DESK.moved) {
@@ -411,6 +858,8 @@ function renderDesktopWidgets() {
 
     widgetLayer.appendChild(el);
   });
+       
+   arrangeDesktop();
 }
 
 window.addEventListener('resize', () => {
