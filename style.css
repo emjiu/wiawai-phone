@@ -29,16 +29,53 @@ html, body { width: 100%; height: 100%; max-width: 100vw; overflow: hidden; over
 
 /* 标题居中 */
 .nav-bar .title {
-  flex: 1;
-  min-width: 0;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 60%;
   text-align: center;
   font-size: 17px;
   font-weight: 600;
   color: #000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  z-index: 1;
 }
 
 /* === 1. 顶部导航栏按键：宽度加到 80px，利用 padding 和负 margin 隐形放大点击热区 === */
-.nav-bar .back-btn { display: flex; align-items: center; justify-content: flex-start; width: 80px; height: 100%; color: #000; cursor: pointer; user-select: none; position: relative; z-index: 999; margin-left: -15px; padding-left: 15px; }
+.nav-bar .back-btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+
+  width: 96px;
+  min-width: 96px;
+  height: 100%;
+
+  color: #000;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+
+  position: relative;
+  z-index: 999;
+
+  margin-left: -15px;
+  padding-left: 20px;
+  box-sizing: border-box;
+}
+
+/* 放大返回箭头 */
+.nav-bar .back-btn svg {
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  flex-shrink: 0;
+}
 .nav-bar .action-btn { display: flex; align-items: center; justify-content: flex-end; width: 80px; height: 100%; color: #000; cursor: pointer; user-select: none; position: relative; z-index: 999; margin-right: -15px; padding-right: 15px; }
 
 /* === 2. 朋友圈顶部导航栏：同样放大点击热区 === */
