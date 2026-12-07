@@ -6,9 +6,6 @@ async function loadTheme() {
   const savedLockWp = localStorage.getItem('theme_lock_wallpaper');
   if (savedLockWp) applyLockWallpaper(savedLockWp);
   
-  // 加载锁屏颜色
-  loadLockColorSetting();
-
   // 等待 IndexedDB 数据库完成字体的读取
   await loadCustomFontFromDB(); 
   
@@ -173,6 +170,7 @@ async function loadCustomFontFromDB() {
         if (request.result) applyThemeFont(request.result);
         resolve();
       };
+      // 添加容错：即使发生错误也解开阻塞，让屏幕亮起
       request.onerror = () => resolve(); 
     });
   } catch (err) {
@@ -289,67 +287,4 @@ function resetThemeIcons() {
     localStorage.removeItem('theme_icons');
     applyThemeIcons({});
   }
-}
-
-// 锁屏颜色：时间、日期、上滑提示文字一起变色
-function loadLockColorSetting() {
-  const textColorInput = document.getElementById('lockTextColor');
-  const iconColorInput = document.getElementById('lockIconColor');
-  const lsTime = document.getElementById('lsTime');
-  const lsDate = document.getElementById('lsDate');
-  const lockTipText = document.getElementById('lockTipText');
-  const lockIconPath = document.querySelector('#lockIcon svg path');
-
-  const savedTextColor = localStorage.getItem('lockTextColor');
-  const savedIconColor = localStorage.getItem('lockIconColor');
-
-  if (savedTextColor) {
-    lsTime && (lsTime.style.color = savedTextColor);
-    lsDate && (lsDate.style.color = savedTextColor);
-    lockTipText && (lockTipText.style.color = savedTextColor);
-    textColorInput && (textColorInput.value = savedTextColor);
-  }
-  if (savedIconColor) {
-    lockIconPath && lockIconPath.setAttribute('fill', savedIconColor);
-    iconColorInput && (iconColorInput.value = savedIconColor);
-  }
-
-  if (textColorInput) {
-    textColorInput.oninput = e => {
-      const c = e.target.value;
-      lsTime && (lsTime.style.color = c);
-      lsDate && (lsDate.style.color = c);
-      lockTipText && (lockTipText.style.color = c);
-      localStorage.setItem('lockTextColor', c);
-    };
-  }
-  if (iconColorInput) {
-    iconColorInput.oninput = e => {
-      const c = e.target.value;
-      lockIconPath && lockIconPath.setAttribute('fill', c);
-      localStorage.setItem('lockIconColor', c);
-    };
-  }
-}
-
-function resetLockTextColor() {
-  const lsTime = document.getElementById('lsTime');
-  const lsDate = document.getElementById('lsDate');
-  const lockTipText = document.getElementById('lockTipText');
-  const textColorInput = document.getElementById('lockTextColor');
-  const defaultColor = '#ffffff';
-  lsTime && (lsTime.style.color = defaultColor);
-  lsDate && (lsDate.style.color = defaultColor);
-  lockTipText && (lockTipText.style.color = defaultColor);
-  textColorInput && (textColorInput.value = defaultColor);
-  localStorage.removeItem('lockTextColor');
-}
-
-function resetLockIconColor() {
-  const lockIconPath = document.querySelector('#lockIcon svg path');
-  const iconColorInput = document.getElementById('lockIconColor');
-  const defaultColor = '#ffffff';
-  lockIconPath && lockIconPath.setAttribute('fill', defaultColor);
-  iconColorInput && (iconColorInput.value = defaultColor);
-  localStorage.removeItem('lockIconColor');
 }
