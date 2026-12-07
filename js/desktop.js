@@ -1,4 +1,13 @@
 
+/* =================================
+   WaiWai 自定义桌面系统
+   完整版：组件与图标共用网格占位
+================================= */
+
+/* =================================
+   数据与基础设置
+================================= */
+
 function deskRead(key, fallback) {
   try {
     const value = JSON.parse(localStorage.getItem(key));
@@ -62,13 +71,17 @@ function getAllItems() {
   const widgets = DESK.widgets.map(w => ({
     id: w.id,
     type: 'widget',
-    el: widgetLayer.querySelector(`[data-widget-id="${w.id}"]`)
+    el: widgetLayer
+      ? widgetLayer.querySelector(`[data-widget-id="${w.id}"]`)
+      : null
   }));
 
   const folders = DESK.folders.map(f => ({
     id: f.id,
     type: 'folder',
-    el: desktop.querySelector(`[data-folder-id="${f.id}"]`)
+    el: desktop
+      ? desktop.querySelector(`[data-folder-id="${f.id}"]`)
+      : null
   }));
 
   return [...apps, ...widgets, ...folders];
@@ -79,14 +92,18 @@ function getItemSize(item) {
     return { cols: 1, rows: 1 };
   }
 
-  const w = DESK.widgets.find(v => v.id === item.id);
-  if (!w) return { cols: 2, rows: 2 };
+  const widget = DESK.widgets.find(v => v.id === item.id);
 
-  if (['profile', 'horizontal', 'grid'].includes(w.type)) {
-    return {
-      cols: 4,
-      rows: w.type === 'profile' ? 3 : 2
-    };
+  if (!widget) {
+    return { cols: 2, rows: 2 };
+  }
+
+  if (widget.type === 'profile') {
+    return { cols: 4, rows: 3 };
+  }
+
+  if (widget.type === 'horizontal' || widget.type === 'grid') {
+    return { cols: 4, rows: 2 };
   }
 
   return { cols: 2, rows: 2 };
@@ -97,17 +114,20 @@ function getGridWidth() {
 }
 
 function isFolderMember(id) {
-  return DESK.folders.some(f => f.apps.includes(id));
+  return DESK.folders.some(folder => folder.apps.includes(id));
 }
 
 function ensureItemOrder() {
   const items = getAllItems();
-  const ids = items.map(v => v.id);
+  const ids = items.map(item => item.id);
 
   DESK.order = DESK.order.filter(id => ids.includes(id));
 
   items.forEach(item => {
-    if (!DESK.order.includes(item.id) && !isFolderMember(item.id)) {
+    if (
+      !DESK.order.includes(item.id) &&
+      !isFolderMember(item.id)
+    ) {
       DESK.order.push(item.id);
     }
   });
@@ -127,10 +147,55 @@ function ensureItemOrder() {
 }
 
 /* =================================
+   网格占位计算
+================================= */
+
+// 将一个项目放进网格，返回它实际占据的位置
+function findDesktopGridSlot(size, occupied, startCursor = 0) {
+  let cursor = startCursor;
+
+  while (cursor < GRID.columns * 500) {
+    const col = cursor % GRID.columns;
+    const row = Math.floor(cursor / GRID.columns);
+
+    if (col + size.cols <= GRID.columns) {
+      let available = true;
+
+      for (let y = row; y < row + size.rows && available; y++) {
+        for (let x = col; x < col + size.cols; x++) {
+          if (occupied.has(`${x},${y}`)) {
+            available = false;
+            break;
+          }
+        }
+      }
+
+      if (available) {
+        return { col, row };
+      }
+    }
+
+    cursor++;
+  }
+
+  return null;
+}
+
+function occupyDesktopGrid(col, row, cols, rows, occupied) {
+  for (let y = row; y < row + rows; y++) {
+    for (let x = col; x < col + cols; x++) {
+      occupied.add(`${x},${y}`);
+    }
+  }
+}
+
+/* =================================
    文件夹
 ================================= */
 
 function renderDesktopFolders() {
+  if (!desktop) return;
+
   desktop.querySelectorAll('.desktop-folder').forEach(el => el.remove());
 
   DESK.folders.forEach(folder => {
@@ -141,6 +206,7 @@ function renderDesktopFolders() {
     const preview = folder.apps.slice(0, 9).map(id => {
       const app = getApps().find(a => getAppId(a) === id);
       const icon = app?.querySelector('.icon');
+
       return `<span>${icon?.textContent?.trim()?.slice(0, 2) || '·'}</span>`;
     }).join('');
 
@@ -215,11 +281,13 @@ function openDesktopFolder(folderId) {
     folder.name = e.target.value.trim() || '文件夹';
     saveDesktop();
     renderDesktopFolders();
+    arrangeDesktop();
   };
 
   overlay.querySelectorAll('[data-remove-app]').forEach(btn => {
     btn.onclick = () => {
       const id = btn.dataset.removeApp;
+
       folder.apps = folder.apps.filter(v => v !== id);
 
       if (folder.apps.length === 0) {
@@ -228,7 +296,13 @@ function openDesktopFolder(folderId) {
       } else if (folder.apps.length === 1) {
         const remaining = folder.apps[0];
         const index = DESK.order.indexOf(folder.id);
-        DESK.order[index] = remaining;
+
+        if (index >= 0) {
+          DESK.order[index] = remaining;
+        } else {
+          DESK.order.push(remaining);
+        }
+
         DESK.folders = DESK.folders.filter(f => f.id !== folder.id);
       }
 
@@ -264,19 +338,21 @@ function createDesktopFolder(idA, idB) {
   if (!appA || !appB || idA === idB) return;
   if (isFolderMember(idA) || isFolderMember(idB)) return;
 
+  const indexA = DESK.order.indexOf(idA);
+  const indexB = DESK.order.indexOf(idB);
+  const index = Math.min(
+    indexA < 0 ? DESK.order.length : indexA,
+    indexB < 0 ? DESK.order.length : indexB
+  );
+
   const folder = {
     id: 'folder_' + Date.now(),
     name: '文件夹',
     apps: [idA, idB]
   };
 
-  const index = Math.min(
-    DESK.order.indexOf(idA),
-    DESK.order.indexOf(idB)
-  );
-
   DESK.order = DESK.order.filter(id => id !== idA && id !== idB);
-  DESK.order.splice(Math.max(0, index), 0, folder.id);
+  DESK.order.splice(index, 0, folder.id);
 
   DESK.folders.push(folder);
 
@@ -287,11 +363,11 @@ function createDesktopFolder(idA, idB) {
 
 /* =================================
    桌面排列
+   所有图标和组件共用占位网格
 ================================= */
 
-
 function arrangeDesktop(skipSave) {
-  if (!desktop) return;
+  if (!desktop || !widgetLayer) return;
 
   ensureItemOrder();
 
@@ -300,54 +376,9 @@ function arrangeDesktop(skipSave) {
   const items = getAllItems();
   const itemMap = new Map(items.map(item => [item.id, item]));
 
-  // 隐藏已经放进文件夹的应用
   getApps().forEach(app => {
     app.style.display = isFolderMember(getAppId(app)) ? 'none' : '';
   });
-
-  // 检查指定网格区域是否可以放置
-  function canPlace(col, row, cols, rows) {
-    if (col < 0 || col + cols > GRID.columns || row < 0) {
-      return false;
-    }
-
-    for (let y = row; y < row + rows; y++) {
-      for (let x = col; x < col + cols; x++) {
-        if (occupied.has(`${x},${y}`)) {
-          return false;
-        }
-      }
-    }
-
-    return true;
-  }
-
-  // 占据网格
-  function occupy(col, row, cols, rows) {
-    for (let y = row; y < row + rows; y++) {
-      for (let x = col; x < col + cols; x++) {
-        occupied.add(`${x},${y}`);
-      }
-    }
-  }
-
-  // 从当前游标开始，寻找第一个能放下的位置
-  function findSlot(size, startCursor) {
-    let cursor = startCursor;
-
-    while (cursor < GRID.columns * 300) {
-      const col = cursor % GRID.columns;
-      const row = Math.floor(cursor / GRID.columns);
-
-      if (canPlace(col, row, size.cols, size.rows)) {
-        return { col, row };
-      }
-
-      cursor++;
-    }
-
-    return null;
-  }
 
   let cursor = 0;
 
@@ -355,20 +386,23 @@ function arrangeDesktop(skipSave) {
     const item = itemMap.get(id);
 
     if (!item || !item.el) return;
-
     if (item.type === 'app' && isFolderMember(id)) return;
 
     const size = getItemSize(item);
-    const slot = findSlot(size, cursor);
 
+    const slot = findDesktopGridSlot(size, occupied, cursor);
     if (!slot) return;
 
     const { col, row } = slot;
 
-    // 组件和图标共同占用网格
-    occupy(col, row, size.cols, size.rows);
+    occupyDesktopGrid(
+      col,
+      row,
+      size.cols,
+      size.rows,
+      occupied
+    );
 
-    // 游标继续向后寻找，避免覆盖大组件
     cursor = row * GRID.columns + col + size.cols;
 
     const x = col * cellW;
@@ -399,7 +433,7 @@ function arrangeDesktop(skipSave) {
       col,
       row,
       x: col / GRID.columns,
-      y: y / desktop.clientHeight
+      y: y / Math.max(1, desktop.clientHeight)
     };
   });
 
@@ -408,48 +442,8 @@ function arrangeDesktop(skipSave) {
   }
 }
 
-
-    if (!found) return;
-
-    occupy(col, row, size.cols, size.rows);
-    cursor = row * GRID.columns + col + size.cols;
-
-    const x = col * cellW;
-    const y = GRID.top + row * GRID.cellHeight;
-
-    if (item.type === 'app' || item.type === 'folder') {
-      item.el.style.left = `${x + (cellW - 65) / 2}px`;
-      item.el.style.top = `${y}px`;
-    }
-
-    if (item.type === 'widget') {
-      const widget = DESK.widgets.find(w => w.id === id);
-      const widgetWidth = cellW * size.cols - 8;
-
-      item.el.style.left = `${x + 4}px`;
-      item.el.style.top = `${y}px`;
-      item.el.style.width = `${widgetWidth}px`;
-
-      if (widget?.type === 'photo') {
-        item.el.style.height = `${widgetWidth}px`;
-      } else {
-        item.el.style.height = `${GRID.cellHeight * size.rows - 8}px`;
-      }
-    }
-
-    DESK.positions[id] = {
-      col,
-      row,
-      x: col / GRID.columns,
-      y: y / desktop.clientHeight
-    };
-  });
-
-  if (!skipSave) saveDesktop();
-}
-
 /* =================================
-   桌面编辑状态
+   初始化与编辑状态
 ================================= */
 
 function initDesktop() {
@@ -490,6 +484,9 @@ function getDragItem(e) {
   return e.target.closest('.app-icon, .desktop-widget');
 }
 
+/* =================================
+   拖动开始
+================================= */
 
 function startDesktopDrag(el, e) {
   const rect = el.getBoundingClientRect();
@@ -505,7 +502,6 @@ function startDesktopDrag(el, e) {
     startX: rect.left - deskRect.left,
     startY: rect.top - deskRect.top,
 
-    // 记录手指最初按下的位置
     pointerStartX: e.clientX,
     pointerStartY: e.clientY
   };
@@ -525,6 +521,9 @@ function startDesktopDrag(el, e) {
   el.classList.add('dragging');
 }
 
+/* =================================
+   文件夹拖放提示
+================================= */
 
 function clearFolderTarget() {
   clearTimeout(DESK.folderTimer);
@@ -537,36 +536,127 @@ function clearFolderTarget() {
   DESK.folderTarget = null;
 }
 
+/* =================================
+   根据拖动位置调整顺序
+   计算其他项目真实占位
+================================= */
+
+function reorderDesktopItem(id, x, y) {
+  const cellW = getGridWidth();
+
+  const targetCol = Math.max(0, Math.min(
+    GRID.columns - 1,
+    Math.floor((x + 32) / cellW)
+  ));
+
+  const targetRow = Math.max(0, Math.floor(
+    (y - GRID.top + 40) / GRID.cellHeight
+  ));
+
+  const targetCell = targetRow * GRID.columns + targetCol;
+
+  const itemMap = new Map(
+    getAllItems().map(item => [item.id, item])
+  );
+
+  const remainingOrder = DESK.order.filter(v => v !== id);
+  const occupied = new Set();
+
+  let cursor = 0;
+  let insertIndex = remainingOrder.length;
+
+  for (let i = 0; i < remainingOrder.length; i++) {
+    const otherId = remainingOrder[i];
+    const item = itemMap.get(otherId);
+
+    if (!item || !item.el) continue;
+    if (item.type === 'app' && isFolderMember(otherId)) continue;
+
+    const size = getItemSize(item);
+    const slot = findDesktopGridSlot(size, occupied, cursor);
+
+    if (!slot) continue;
+
+    const { col, row } = slot;
+    const itemStart = row * GRID.columns + col;
+
+    let targetInside = false;
+
+    for (let yy = row; yy < row + size.rows; yy++) {
+      for (let xx = col; xx < col + size.cols; xx++) {
+        if (yy * GRID.columns + xx === targetCell) {
+          targetInside = true;
+          break;
+        }
+      }
+
+      if (targetInside) break;
+    }
+
+    if (targetCell <= itemStart || targetInside) {
+      insertIndex = i;
+      break;
+    }
+
+    occupyDesktopGrid(
+      col,
+      row,
+      size.cols,
+      size.rows,
+      occupied
+    );
+
+    cursor = row * GRID.columns + col + size.cols;
+  }
+
+  const newOrder = [...remainingOrder];
+  newOrder.splice(insertIndex, 0, id);
+
+  DESK.order = newOrder;
+}
+
+/* =================================
+   拖动中
+================================= */
+
 function moveDesktopDrag(e) {
   if (!DESK.editing || !DESK.dragging) return;
 
-  const el = DESK.dragging.el;
+  const drag = DESK.dragging;
+  const el = drag.el;
   const rect = desktop.getBoundingClientRect();
 
-  let x = e.clientX - rect.left - DESK.dragging.offsetX;
-  let y = e.clientY - rect.top - DESK.dragging.offsetY;
+  if (Math.hypot(
+    e.clientX - drag.pointerStartX,
+    e.clientY - drag.pointerStartY
+  ) < 5) {
+    return;
+  }
+
+  let x = e.clientX - rect.left - drag.offsetX;
+  let y = e.clientY - rect.top - drag.offsetY;
 
   x = Math.max(0, Math.min(x, rect.width - el.offsetWidth));
-  y = Math.max(0, Math.min(y, rect.height - el.offsetHeight));
-
-  if (Math.hypot(
-    e.clientX - (rect.left + DESK.dragging.offsetX + DESK.dragging.startX),
-    e.clientY - (rect.top + DESK.dragging.offsetY + DESK.dragging.startY)
-  ) < 5) return;
-
-  el.style.left = `${x}px`;
-  el.style.top = `${y}px`;
+  y = Math.max(0, y);
 
   DESK.moved = true;
 
-  clearFolderTarget();
-
-  reorderDesktopItem(DESK.dragging.id, x, y);
-  arrangeDesktop(true);
-
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
 
+  clearFolderTarget();
+
+  // 根据当前拖动位置重新安排顺序
+  reorderDesktopItem(drag.id, x, y);
+
+  // 让其他图标和组件重新寻找可用网格
+  arrangeDesktop(true);
+
+  // 正在拖动的项目仍然跟随手指
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+
+  // 应用图标之间仍然支持创建文件夹
   if (!el.classList.contains('app-icon')) return;
 
   const centerX = e.clientX;
@@ -602,110 +692,9 @@ function moveDesktopDrag(e) {
   }
 }
 
-
-function reorderDesktopItem(id, x, y) {
-  const cellW = getGridWidth();
-
-  // 根据拖动位置计算目标网格
-  const targetCol = Math.max(0, Math.min(
-    GRID.columns - 1,
-    Math.floor((x + 32) / cellW)
-  ));
-
-  const targetRow = Math.max(0, Math.floor(
-    (y - GRID.top + 40) / GRID.cellHeight
-  ));
-
-  const targetCell = targetRow * GRID.columns + targetCol;
-
-  const items = getAllItems();
-  const itemMap = new Map(items.map(item => [item.id, item]));
-
-  // 暂时排除正在拖动的项目
-  const remainingOrder = DESK.order.filter(v => v !== id);
-
-  const occupied = new Set();
-
-  function canPlace(col, row, cols, rows) {
-    if (col < 0 || col + cols > GRID.columns) return false;
-
-    for (let yy = row; yy < row + rows; yy++) {
-      for (let xx = col; xx < col + cols; xx++) {
-        if (occupied.has(`${xx},${yy}`)) return false;
-      }
-    }
-
-    return true;
-  }
-
-  function occupy(col, row, cols, rows) {
-    for (let yy = row; yy < row + rows; yy++) {
-      for (let xx = col; xx < col + cols; xx++) {
-        occupied.add(`${xx},${yy}`);
-      }
-    }
-  }
-
-  let cursor = 0;
-  let insertIndex = remainingOrder.length;
-
-  for (let i = 0; i < remainingOrder.length; i++) {
-    const otherId = remainingOrder[i];
-    const item = itemMap.get(otherId);
-
-    if (!item || !item.el) continue;
-    if (item.type === 'app' && isFolderMember(otherId)) continue;
-
-    const size = getItemSize(item);
-
-    let slot = null;
-
-    while (cursor < GRID.columns * 300) {
-      const col = cursor % GRID.columns;
-      const row = Math.floor(cursor / GRID.columns);
-
-      if (canPlace(col, row, size.cols, size.rows)) {
-        slot = { col, row };
-        break;
-      }
-
-      cursor++;
-    }
-
-    if (!slot) continue;
-
-    const { col, row } = slot;
-
-    // 判断目标位置是否在这个项目占据的区域内
-    let targetInside = false;
-
-    for (let yy = row; yy < row + size.rows; yy++) {
-      for (let xx = col; xx < col + size.cols; xx++) {
-        if (yy * GRID.columns + xx === targetCell) {
-          targetInside = true;
-        }
-      }
-    }
-
-    const itemStart = row * GRID.columns + col;
-
-    if (targetCell <= itemStart || targetInside) {
-      insertIndex = i;
-      break;
-    }
-
-    occupy(col, row, size.cols, size.rows);
-
-    cursor = row * GRID.columns + col + size.cols;
-  }
-
-  // 将拖动项目插入新位置
-  const newOrder = [...remainingOrder];
-
-  newOrder.splice(insertIndex, 0, id);
-
-  DESK.order = newOrder;
-}
+/* =================================
+   拖动结束
+================================= */
 
 function finishDesktopDrag() {
   clearTimeout(DESK.timer);
@@ -720,6 +709,7 @@ function finishDesktopDrag() {
   const el = drag.el;
 
   el.classList.remove('dragging');
+
   clearFolderTarget();
 
   DESK.dragging = null;
@@ -730,72 +720,79 @@ function finishDesktopDrag() {
 }
 
 /* =================================
-   桌面拖拽事件
+   桌面拖动事件
 ================================= */
 
-desktop.addEventListener('pointerdown', e => {
-  const el = getDragItem(e);
-  if (!el || e.target.closest('#desktopEditTools')) return;
-  if (e.target.closest('.widget-delete')) return;
+if (desktop) {
+  desktop.addEventListener('pointerdown', e => {
+    const el = getDragItem(e);
 
-  DESK.moved = false;
+    if (!el || e.target.closest('#desktopEditTools')) return;
+    if (e.target.closest('.widget-delete')) return;
 
-  if (DESK.editing) {
-    startDesktopDrag(el, e);
-    return;
-  }
+    DESK.moved = false;
 
-  if (!el.classList.contains('app-icon')) return;
-
-  const startX = e.clientX;
-  const startY = e.clientY;
-
-  DESK.dragStart = { x: startX, y: startY };
-
-  DESK.timer = setTimeout(() => {
-    enterDesktopEdit();
-    startDesktopDrag(el, {
-      clientX: startX,
-      clientY: startY
-    });
-  }, 500);
-});
-
-desktop.addEventListener('pointermove', e => {
-  if (DESK.timer && !DESK.dragging) {
-    const start = DESK.dragStart;
-
-    if (start && Math.hypot(
-      e.clientX - start.x,
-      e.clientY - start.y
-    ) > 8) {
-      clearTimeout(DESK.timer);
-      DESK.timer = null;
+    if (DESK.editing) {
+      startDesktopDrag(el, e);
+      return;
     }
-  }
 
-  moveDesktopDrag(e);
-});
+    if (!el.classList.contains('app-icon')) return;
 
-desktop.addEventListener('pointerup', finishDesktopDrag);
-desktop.addEventListener('pointercancel', finishDesktopDrag);
+    const startX = e.clientX;
+    const startY = e.clientY;
 
-desktop.addEventListener('click', e => {
-  if (DESK.editing) {
-    const icon = e.target.closest('.app-icon');
+    DESK.dragStart = {
+      x: startX,
+      y: startY
+    };
 
-    if (icon) {
+    DESK.timer = setTimeout(() => {
+      enterDesktopEdit();
+
+      startDesktopDrag(el, {
+        clientX: startX,
+        clientY: startY
+      });
+    }, 500);
+  });
+
+  desktop.addEventListener('pointermove', e => {
+    if (DESK.timer && !DESK.dragging) {
+      const start = DESK.dragStart;
+
+      if (start && Math.hypot(
+        e.clientX - start.x,
+        e.clientY - start.y
+      ) > 8) {
+        clearTimeout(DESK.timer);
+        DESK.timer = null;
+      }
+    }
+
+    moveDesktopDrag(e);
+  });
+
+  desktop.addEventListener('pointerup', finishDesktopDrag);
+  desktop.addEventListener('pointercancel', finishDesktopDrag);
+
+  desktop.addEventListener('click', e => {
+    if (DESK.editing) {
+      const icon = e.target.closest('.app-icon');
+
+      if (icon) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }
+  }, true);
+
+  desktop.addEventListener('contextmenu', e => {
+    if (e.target.closest('.app-icon, .desktop-widget')) {
       e.preventDefault();
-      e.stopPropagation();
     }
-  }
-}, true);
-
-desktop.addEventListener('contextmenu', e => {
-  if (e.target.closest('.app-icon, .desktop-widget')) {
-    e.preventDefault();
-  }
-});
+  });
+}
 
 /* =================================
    小组件样式库
@@ -836,7 +833,8 @@ const DESK_WIDGET_TYPES = [
 
 function createWidgetData(type) {
   return {
-    id: 'widget_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    id: 'widget_' + Date.now() + '_' +
+      Math.random().toString(36).slice(2, 7),
     type,
     title: 'Your Name',
     subtitle: '@your_id',
@@ -901,6 +899,7 @@ function openDesktopWidgetGallery() {
   enterDesktopEdit();
 
   const editor = document.getElementById('desktopWidgetEditor');
+
   if (!editor) {
     alert('找不到 desktopWidgetEditor，请检查 HTML。');
     return;
@@ -955,15 +954,13 @@ function openDesktopWidgetGallery() {
       renderDesktopWidgets();
 
       editor.classList.remove('show');
-
-      // 添加完成后继续保持桌面编辑状态
       enterDesktopEdit();
     };
   });
 }
 
 /* =================================
-   小组件编辑器
+   小组件编辑器辅助
 ================================= */
 
 function getWidgetTypeName(type) {
@@ -996,7 +993,9 @@ function widgetFile(id, label, currentImage) {
   return `
     <label>${label}</label>
     <input type="file" id="${id}" accept="image/*">
-    ${currentImage ? '<small class="widget-image-hint">已设置图片，不重新选择则保留原图</small>' : ''}
+    ${currentImage
+      ? '<small class="widget-image-hint">已设置图片，不重新选择则保留原图</small>'
+      : ''}
   `;
 }
 
@@ -1021,7 +1020,10 @@ function readWidgetImage(input) {
       img.onload = () => {
         const canvas = document.createElement('canvas');
         const max = 900;
-        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const scale = Math.min(
+          1,
+          max / Math.max(img.width, img.height)
+        );
 
         canvas.width = Math.round(img.width * scale);
         canvas.height = Math.round(img.height * scale);
@@ -1039,13 +1041,15 @@ function readWidgetImage(input) {
   });
 }
 
+/* =================================
+   编辑已有小组件
+================================= */
+
 function addDesktopWidget(id) {
-  const old = DESK.widgets.find(w => w.id === id);
-  if (!old) return;
+  const data = DESK.widgets.find(w => w.id === id);
+  if (!data) return;
 
-  const data = old;
   const editor = document.getElementById('desktopWidgetEditor');
-
   if (!editor) return;
 
   let fields = '';
@@ -1143,18 +1147,14 @@ function addDesktopWidget(id) {
   editor.querySelector('#closeWidgetEditor').onclick = closeEditor;
   editor.querySelector('#cancelWidgetBtn').onclick = closeEditor;
 
-  /* 保存 */
+  // 保存修改
   editor.querySelector('#saveWidgetBtn').onclick = async () => {
     const saveButton = editor.querySelector('#saveWidgetBtn');
+
     saveButton.disabled = true;
     saveButton.textContent = '保存中…';
 
     try {
-      const getValue = fieldId => {
-        const input = editor.querySelector('#' + fieldId);
-        return input ? input.value : data[fieldId.replace('w', '').toLowerCase()];
-      };
-
       const imageInput = editor.querySelector('#wImage');
       const coverInput = editor.querySelector('#wCover');
 
@@ -1165,17 +1165,16 @@ function addDesktopWidget(id) {
       if (newCover !== null) data.cover = newCover;
 
       if (data.type !== 'photo') {
-        const fieldsToSave = [
+        [
           'wTitle',
           'wSubtitle',
           'wText1',
           'wText2',
           'wText3',
           'wNumber'
-        ];
-
-        fieldsToSave.forEach(fieldId => {
+        ].forEach(fieldId => {
           const input = editor.querySelector('#' + fieldId);
+
           if (input) {
             const key = fieldId.replace('w', '').toLowerCase();
             data[key] = input.value;
@@ -1186,27 +1185,28 @@ function addDesktopWidget(id) {
       saveDesktop();
       renderDesktopWidgets();
       closeEditor();
-
       enterDesktopEdit();
     } catch (error) {
       alert(error.message || '图片保存失败，请重试');
+
       saveButton.disabled = false;
       saveButton.textContent = '保存修改';
     }
   };
 
-  /* 恢复原生样式 */
+  // 恢复原生样式
   editor.querySelector('#restoreWidgetStyleBtn').onclick = () => {
     restoreDesktopWidgetNativeStyle(data.id);
     closeEditor();
   };
 
-  /* 删除 */
+  // 删除组件
   editor.querySelector('#deleteWidgetBtn').onclick = () => {
     if (!confirm('确定删除这个小组件吗？')) return;
 
     DESK.widgets = DESK.widgets.filter(w => w.id !== data.id);
     DESK.order = DESK.order.filter(v => v !== data.id);
+
     delete DESK.positions[data.id];
 
     saveDesktop();
@@ -1225,16 +1225,8 @@ function restoreDesktopWidgetNativeStyle(id) {
   const widget = DESK.widgets.find(w => w.id === id);
   if (!widget) return;
 
-  // 清除组件保存的自定义样式覆盖，不动用户内容和图片
   widget.customStyle = null;
   widget.style = null;
-
-  const el = widgetLayer.querySelector(`[data-widget-id="${id}"]`);
-
-  if (el) {
-    el.className = `desktop-widget widget-${widget.type}`;
-    el.removeAttribute('style');
-  }
 
   saveDesktop();
   renderDesktopWidgets();
@@ -1262,10 +1254,13 @@ function escapeDesk(value) {
 ================================= */
 
 function renderDesktopWidgets() {
+  if (!widgetLayer) return;
+
   widgetLayer.innerHTML = '';
 
   DESK.widgets.forEach(w => {
     const el = document.createElement('div');
+
     el.className = `desktop-widget widget-${w.type}`;
     el.dataset.widgetId = w.id;
 
@@ -1336,7 +1331,7 @@ function renderDesktopWidgets() {
 }
 
 /* =================================
-   小组件预览样式
+   小组件额外样式
 ================================= */
 
 (function installWidgetGalleryStyles() {
