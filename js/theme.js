@@ -669,20 +669,13 @@ function applyDesktopIconColor(color) {
     color
   );
 
-  // 只修改默认图标内部 SVG 的颜色
+  // 只修改默认 SVG 图标的线条颜色
   document.querySelectorAll('#desktop .app-icon .icon').forEach(icon => {
-    // 跳过用户上传的图片
     if (icon.querySelector('img')) return;
 
     icon.querySelectorAll('svg').forEach(svg => {
-      svg.style.setProperty('color', color, 'important');
-
-      svg.querySelectorAll('*').forEach(el => {
-        if (el.getAttribute('fill') !== 'none') {
-          el.style.setProperty('fill', color, 'important');
-        }
-
-        if (el.hasAttribute('stroke')) {
+      svg.querySelectorAll('[stroke]').forEach(el => {
+        if (el.getAttribute('stroke') !== 'none') {
           el.style.setProperty('stroke', color, 'important');
         }
       });
