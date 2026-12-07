@@ -826,3 +826,128 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
   outline-offset: 4px;
   border-radius: 15px;
 }
+
+/* =================================
+   OnceTalk 启动开屏
+================================= */
+
+#bootBlackScreen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+
+  background: #f7f6f2;
+  z-index: 999999 !important;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .4s ease, visibility .4s ease;
+
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+#bootBlackScreen .once-splash-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  text-align: center;
+
+  animation: onceSplashIn 1s ease both;
+}
+
+.once-mark {
+  width: 66px;
+  height: 66px;
+  border: 2px solid #222;
+  border-radius: 19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin-bottom: 25px;
+}
+
+.once-mark-inner {
+  width: 27px;
+  height: 27px;
+  border: 2px solid #222;
+  border-radius: 50%;
+  position: relative;
+}
+
+.once-mark-inner::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #222;
+  top: -5px;
+  right: -5px;
+}
+
+.once-brand {
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: #222;
+}
+
+.once-tagline {
+  margin-top: 9px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: #999;
+}
+
+.once-loading {
+  width: 105px;
+  height: 2px;
+  background: #dedbd5;
+  margin-top: 45px;
+  overflow: hidden;
+}
+
+.once-loading-bar {
+  width: 35%;
+  height: 100%;
+  background: #333;
+  animation: onceLoading 2.4s ease-in-out infinite;
+}
+
+.once-welcome {
+  margin-top: 15px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: #aaa;
+}
+
+@keyframes onceSplashIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes onceLoading {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(310%);
+  }
+}
