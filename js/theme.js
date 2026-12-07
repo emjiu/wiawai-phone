@@ -655,28 +655,33 @@ function updateLockClockColor(color) {
 ========================================= */
 
 function applyDesktopIconColor(color) {
-  if (!color) return;
-
   document.documentElement.style.setProperty(
     '--desktop-icon-color',
-    color
+    color || ''
   );
 
   document.documentElement.style.setProperty(
     '--desktop-app-name-color',
-    color
+    color || ''
   );
 
-  // 只修改桌面默认图标，不修改用户上传的图片
   document.querySelectorAll('#desktop .app-icon .icon').forEach(icon => {
-    if (!icon.querySelector('img')) {
+    // 用户上传的图片图标不修改
+    if (icon.querySelector('img')) return;
+
+    if (color) {
+      // 使用自定义颜色
       icon.style.setProperty('background-color', color, 'important');
+    } else {
+      // 恢复原本 CSS 默认图标样式
+      icon.style.removeProperty('background-color');
     }
   });
 
-  applyDesktopAppNameColor(color);
+  if (typeof applyDesktopAppNameColor === 'function') {
+    applyDesktopAppNameColor(color || '');
+  }
 }
-
 
 function applyDesktopAppNameColor(color) {
   document.querySelectorAll('#desktop .app-icon .label').forEach(label => {
