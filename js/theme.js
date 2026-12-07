@@ -1,10 +1,23 @@
-// === 核心修改：改为异步函数，等待字体加载完毕 ===
+// === 主题加载 ===
 async function loadTheme() {
   const savedWallpaper = localStorage.getItem('theme_wallpaper');
   if (savedWallpaper) applyThemeWallpaper(savedWallpaper);
-  
+
   const savedLockWp = localStorage.getItem('theme_lock_wallpaper');
   if (savedLockWp) applyLockWallpaper(savedLockWp);
+
+  // 读取自定义字体
+  await loadCustomFontFromDB();
+
+  // 读取自定义图标
+  const savedIcons = JSON.parse(
+    localStorage.getItem('theme_icons') || '{}'
+  );
+  applyThemeIcons(savedIcons);
+
+  // === 新增：加载全局美化设置 ===
+  loadGlobalAppearance();
+}
   
   // 等待 IndexedDB 数据库完成字体的读取
   await loadCustomFontFromDB(); 
@@ -287,4 +300,196 @@ function resetThemeIcons() {
     localStorage.removeItem('theme_icons');
     applyThemeIcons({});
   }
+}
+
+/* =========================================
+   OnceTalk 全局美化设置
+========================================= */
+
+// 默认颜色
+const GLOBAL_THEME_DEFAULTS = {
+  clockColor: '#FFFFFF',
+  iconColor: '#FFFFFF',
+  showAppNames: true
+};
+
+// 读取全局美化设置
+function loadGlobalAppearance() {
+  const clockColor =
+    localStorage.getItem('theme_clock_color') ||
+    GLOBAL_THEME_DEFAULTS.clockColor;
+
+  const iconColor =
+    localStorage.getItem('theme_icon_color') ||
+    GLOBAL_THEME_DEFAULTS.iconColor;
+
+  const showAppNames =
+    localStorage.getItem('theme_show_app_names') !== 'false';
+
+  applyLockClockColor(clockColor);
+  applyDesktopIconColor(iconColor);
+  applyAppNameVisibility(showAppNames);
+
+  // 同步颜色选择器
+  const clockPicker = document.getElementById('lockClockColorPicker');
+  const iconPicker = document.getElementById('desktopIconColorPicker');
+
+  if (clockPicker) clockPicker.value = clockColor;
+  if (iconPicker) iconPicker.value = iconColor;
+
+  const nameToggle = document.getElementById('appNameToggle');
+  if (nameToggle) nameToggle.checked = showAppNames;
+}
+
+
+/* =========================================
+   1. 锁屏时钟颜色
+========================================= */
+
+function applyLockClockColor(color) {
+  if (!color) return;
+
+  document.documentElement.style.setProperty(
+    '--lock-clock-color',
+    color
+  );
+
+  const selectors = [
+    '#lockTime',
+    '#lockClock',
+    '#lockScreenTime',
+    '.lock-time',
+    '.lock-clock',
+    '.lockscreen-time'
+  ];
+
+  document.querySelectorAll(selectors.join(',')).forEach(el => {
+    el.style.color = color;
+  });
+}
+
+function updateLockClockColor(color) {
+  if (!color) return;
+
+  localStorage.setItem('theme_clock_color', color);
+  applyLockClockColor(color);
+}
+
+
+/* =========================================
+   2. 桌面图标颜色
+   App 名称颜色自动跟随图标颜色
+========================================= */
+
+function applyDesktopIconColor(color) {
+  if (!color) return;
+
+  document.documentElement.style.setProperty(
+    '--desktop-icon-color',
+    color
+  );
+
+  document.documentElement.style.setProperty(
+    '--desktop-app-name-color',
+    color
+  );
+
+  // 只修改默认图标底色，不覆盖用户上传的图片图标
+  document.querySelectorAll('.app-icon .icon').forEach(icon => {
+    if (!icon.querySelector('img')) {
+      icon.style.backgroundColor = color;
+    }
+  });
+
+  // 兼容桌面图标使用 desk-icon-xxx 的结构
+  if (typeof defaultApps !== 'undefined') {
+    defaultApps.forEach(app => {
+      const icon = document.getElementById(`desk-icon-${app.id}`);
+
+      if (icon && !icon.querySelector('img')) {
+        icon.style.backgroundColor = color;
+      }
+    });
+  }
+
+  // App 名称颜色跟随图标颜色
+  applyDesktopAppNameColor(color);
+}
+
+function applyDesktopAppNameColor(color) {
+  const selectors = [
+    '.app-icon .app-name',
+    '.app-icon .app-label',
+    '.app-icon .icon-name',
+    '.app-icon .app-title',
+    '.app-icon > span:last-child'
+  ];
+
+  document.querySelectorAll(selectors.join(',')).forEach(el => {
+    el.style.color = color;
+  });
+}
+
+function updateDesktopIconColor(color) {
+  if (!color) return;
+
+  localStorage.setItem('theme_icon_color', color);
+  applyDesktopIconColor(color);
+}
+
+
+/* =========================================
+   3. App 名称显示 / 隐藏
+========================================= */
+
+function applyAppNameVisibility(show) {
+  const desktop = document.getElementById('desktop');
+
+  if (desktop) {
+    desktop.classList.toggle('hide-app-names', !show);
+    desktop.dataset.appNamesHidden = show ? 'false' : 'true';
+  }
+
+  const selectors = [
+    '.app-icon .app-name',
+    '.app-icon .app-label',
+    '.app-icon .icon-name',
+    '.app-icon .app-title',
+    '.app-icon > span:last-child'
+  ];
+
+  document.querySelectorAll(selectors.join(',')).forEach(el => {
+    el.style.display = show ? '' : 'none';
+  });
+
+  const toggle = document.getElementById('appNameToggle');
+  if (toggle) toggle.checked = show;
+}
+
+function updateAppNameVisibility(show) {
+  const enabled = Boolean(show);
+
+  localStorage.setItem(
+    'theme_show_app_names',
+    enabled ? 'true' : 'false'
+  );
+
+  applyAppNameVisibility(enabled);
+}
+
+
+/* =========================================
+   4. 恢复全局美化默认设置
+========================================= */
+
+function resetGlobalAppearance() {
+  if (!confirm('确定恢复全局美化的默认设置吗？')) {
+    return;
+  }
+
+  localStorage.removeItem('theme_clock_color');
+  localStorage.removeItem('theme_icon_color');
+  localStorage.removeItem('theme_show_app_names');
+
+  loadGlobalAppearance();
 }
