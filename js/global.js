@@ -15,21 +15,8 @@ let aiMomentsConfig = { interval: 60, allowedBots: [], blockedCommenters: [] };
 window.generatingContacts = new Set(); 
 let notifications = [];
 
+
 document.addEventListener('DOMContentLoaded', async () => {
-  // === 核心修复：安全解除黑屏的函数 ===
-  const turnOnScreen = () => {
-    const app = document.getElementById('app');
-    const bootScreen = document.getElementById('bootBlackScreen');
-    if (app) app.style.opacity = '1';
-    if (bootScreen && bootScreen.style.display !== 'none') {
-      bootScreen.style.opacity = '0';
-      setTimeout(() => { bootScreen.style.display = 'none'; }, 250);
-    }
-  };
-
-  // 兜底安全锁：无论发生什么严重的阻断错误，1.5秒后强制撕掉黑幕，绝对防卡死！
-  const safeTimer = setTimeout(turnOnScreen, 1500);
-
   try {
     loadNotifications();
     initLockScreen();
@@ -37,30 +24,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     loadContacts();
     loadWorldBooks();
     loadMyProfile();
-    
+
     loadMoments();
-    loadMomentsConfig(); 
-    
+    loadMomentsConfig();
+
     renderContacts();
     renderChats();
     renderWorldBooks();
-    
-    // 给数据库加载加一个“超时器”，最多只等 1 秒，不等了直接亮屏
-    await Promise.race([
-        loadTheme(),
-        new Promise(resolve => setTimeout(resolve, 1000))
-    ]);
-    
+
+    // 主题加载交给启动系统等待
+    if (window.onceTalkWaitForTheme) {
+      await window.onceTalkWaitForTheme(loadTheme);
+    } else {
+      await loadTheme();
+    }
+
   } catch (error) {
-    console.error("启动时发生异常，但不影响亮屏:", error);
-  } finally {
-    // 正常执行完毕，清除兜底锁，平滑亮屏
-    clearTimeout(safeTimer);
-    setTimeout(turnOnScreen, 50);
+    console.error('OnceTalk 初始化异常:', error);
   }
-  
-  setInterval(aiMomentsCronJob, 20000); 
+
+  setInterval(aiMomentsCronJob, 20000);
 });
+
 
 // === 通知管理与堆叠渲染 ===
 function loadNotifications() {
