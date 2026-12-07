@@ -662,13 +662,12 @@ function updateLockClockColor(color) {
 }
 
 
+
 /* =========================================
    九、桌面图标颜色
    App 名称颜色自动跟随
 ========================================= */
 
-
-      // 恢复原本 CSS 默认图标样式
 function applyDesktopIconColor(color) {
   if (!color) return;
 
@@ -682,27 +681,21 @@ function applyDesktopIconColor(color) {
     color
   );
 
-  // 只修改默认 SVG 图标的线条颜色，不修改上传图片
+  // 只修改默认 SVG 图标的线条颜色
+  // 用户上传的图片不受影响
   document.querySelectorAll('#desktop .app-icon .icon').forEach(icon => {
     if (icon.querySelector('img')) return;
 
     icon.querySelectorAll('svg').forEach(svg => {
-      svg.querySelectorAll('[stroke]').forEach(el => {
-        if (el.getAttribute('stroke') !== 'none') {
-          el.style.setProperty('stroke', color, 'important');
-        }
-      });
+      svg.style.setProperty('stroke', color, 'important');
+      svg.style.setProperty('color', color, 'important');
     });
   });
 
-  // 更新应用名称颜色
+  // 同步修改 App 名称颜色
   applyDesktopAppNameColor(color);
 }
 
-  if (typeof applyDesktopAppNameColor === 'function') {
-    applyDesktopAppNameColor(color);
-  }
-}
 
 function applyDesktopAppNameColor(color) {
   document.querySelectorAll('#desktop .app-icon .label').forEach(label => {
