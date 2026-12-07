@@ -82,25 +82,476 @@
     </div>
   </div>
 
-  <div id="globalThemeDetailView" class="view">
-    <div class="nav-bar"><div class="back-btn" onclick="openView('themeView')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div><div class="title">全局美化</div><div style="opacity: 0; width: 40px;"></div></div>
-    <div class="form-container" style="overflow-y: auto;">
-      <div class="form-group"><label>锁屏壁纸</label><div style="display: flex; flex-direction: column; gap: 10px;"><div class="avatar-uploader" style="width: 100%; height: 160px; border-radius: 12px;" onclick="document.getElementById('lockWpInput').click()"><img id="lockWpPreview" src="" style="display: none;"><span id="lockWpPlaceholder">点击选图</span></div><button class="delete-btn" style="margin: 0; padding: 10px; font-size: 15px;" onclick="resetLockWallpaper()">恢复默认锁屏</button></div><input type="file" id="lockWpInput" accept="image/*" style="display:none;" onchange="uploadLockWallpaper(event)"></div><hr style="border:0; border-top:1px dashed #e5e5e5;">
-      <div class="form-group"><label>桌面壁纸</label><div style="display: flex; flex-direction: column; gap: 10px;"><div class="avatar-uploader" style="width: 100%; height: 160px; border-radius: 12px;" onclick="document.getElementById('wallpaperInput').click()"><img id="wallpaperPreview" src="" style="display: none;"><span id="wallpaperPlaceholder">点击选图</span></div><button class="delete-btn" style="margin: 0; padding: 10px; font-size: 15px;" onclick="resetThemeWallpaper()">恢复默认桌面</button></div><input type="file" id="wallpaperInput" accept="image/*" style="display:none;" onchange="uploadThemeWallpaper(event)"></div><hr style="border:0; border-top:1px dashed #e5e5e5;">
-      <div class="form-group"><label>全局字体</label><div style="font-size:13px; color:#555; margin-bottom: 5px;" id="currentFontName">当前字体: 默认系统字体</div><input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" onchange="uploadThemeFont(event)" style="font-size: 14px;"><div style="font-size:12px; color:#000; margin-top:4px; line-height: 1.4;">已启用高性能数据库，支持任意大小字体。</div><button class="delete-btn" style="padding: 8px 12px; font-size: 14px;" onclick="resetThemeFont()">恢复默认字体</button></div><hr style="border:0; border-top:1px dashed #e5e5e5;">
-      <div class="form-group">
-        <label>自定义应用图标</label>
-        <div style="font-size:12px; color:#888; margin-bottom: 8px;">点击下方图标即可替换图片：</div>
-        <div class="icon-list-grid">
-          <div class="icon-edit-item" onclick="document.getElementById('iconInputWechat').click()"><div class="icon-preview bg-wechat" id="edit-icon-wechat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div><span>聊天</span><input type="file" id="iconInputWechat" accept="image/*" style="display:none;" onchange="uploadThemeIcon('wechat', event)"></div>
-          <div class="icon-edit-item" onclick="document.getElementById('iconInputWorldbook').click()"><div class="icon-preview bg-worldbook" id="edit-icon-worldbook"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div><span>设定</span><input type="file" id="iconInputWorldbook" accept="image/*" style="display:none;" onchange="uploadThemeIcon('worldbook', event)"></div>
-          <div class="icon-edit-item" onclick="document.getElementById('iconInputTheme').click()"><div class="icon-preview bg-theme" id="edit-icon-theme"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="white"/><circle cx="17.5" cy="10.5" r=".5" fill="white"/><circle cx="8.5" cy="7.5" r=".5" fill="white"/><circle cx="6.5" cy="12.5" r=".5" fill="white"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></div><span>美化</span><input type="file" id="iconInputTheme" accept="image/*" style="display:none;" onchange="uploadThemeIcon('theme', event)"></div>
-          <div class="icon-edit-item" onclick="document.getElementById('iconInputSettings').click()"><div class="icon-preview bg-settings" id="edit-icon-settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg></div><span>设置</span><input type="file" id="iconInputSettings" accept="image/*" style="display:none;" onchange="uploadThemeIcon('settings', event)"></div>
-        </div>
-        <button class="delete-btn" style="padding: 8px 12px; font-size: 14px; margin-top: 15px;" onclick="resetThemeIcons()">恢复全部默认图标</button>
+  
+<div id="globalThemeDetailView" class="view">
+  <div class="nav-bar">
+    <div class="back-btn" onclick="openView('themeView')">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 18l-6-6 6-6"/>
+      </svg>
+    </div>
+    <div class="title">全局美化</div>
+    <div style="width:40px;"></div>
+  </div>
+
+  <div class="form-container" style="
+    overflow-y:auto;
+    padding:18px 16px 40px;
+    background:#faf9f8;
+  ">
+
+    <!-- 页面介绍 -->
+    <div style="margin:4px 4px 20px;">
+      <div style="font-size:23px;font-weight:700;color:#393535;">
+        装饰你的 OnceTalk
+      </div>
+      <div style="font-size:12px;color:#aaa;margin-top:6px;">
+        让每一个细节，都成为喜欢的样子
       </div>
     </div>
+
+
+    <!-- =========================
+         全局颜色
+    ========================== -->
+
+    <div style="
+      background:white;
+      border-radius:22px;
+      padding:18px;
+      margin-bottom:15px;
+      box-shadow:0 3px 15px rgba(0,0,0,.035);
+    ">
+
+      <div style="font-size:16px;font-weight:650;color:#454040;">
+        全局颜色
+      </div>
+      <div style="font-size:12px;color:#aaa;margin:5px 0 17px;">
+        自定义桌面与锁屏的颜色
+      </div>
+
+      <!-- 锁屏时钟 -->
+      <div style="
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        padding:13px 0;
+        border-bottom:1px solid #f3f0ef;
+      ">
+        <div>
+          <div style="font-size:14px;color:#444;font-weight:600;">
+            锁屏时钟颜色
+          </div>
+          <div style="font-size:11px;color:#aaa;margin-top:4px;">
+            更改锁屏时间显示颜色
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;">
+          <input
+            type="color"
+            id="lockClockColorPicker"
+            value="#FFFFFF"
+            onchange="updateLockClockColor(this.value)"
+            style="
+              width:42px;
+              height:38px;
+              border:0;
+              padding:3px;
+              background:#f7f5f4;
+              border-radius:12px;
+              cursor:pointer;
+            "
+          >
+        </div>
+      </div>
+
+      <!-- 桌面图标颜色 -->
+      <div style="
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        padding:15px 0 5px;
+      ">
+        <div>
+          <div style="font-size:14px;color:#444;font-weight:600;">
+            桌面图标颜色
+          </div>
+          <div style="font-size:11px;color:#aaa;margin-top:4px;">
+            App 名称颜色将自动跟随
+          </div>
+        </div>
+
+        <input
+          type="color"
+          id="desktopIconColorPicker"
+          value="#FFFFFF"
+          onchange="updateDesktopIconColor(this.value)"
+          style="
+            width:42px;
+            height:38px;
+            border:0;
+            padding:3px;
+            background:#f7f5f4;
+            border-radius:12px;
+            cursor:pointer;
+          "
+        >
+      </div>
+
+    </div>
+
+
+    <!-- =========================
+         桌面显示
+    ========================== -->
+
+    <div style="
+      background:white;
+      border-radius:22px;
+      padding:18px;
+      margin-bottom:15px;
+      box-shadow:0 3px 15px rgba(0,0,0,.035);
+    ">
+
+      <div style="font-size:16px;font-weight:650;color:#454040;">
+        桌面显示
+      </div>
+      <div style="font-size:12px;color:#aaa;margin:5px 0 15px;">
+        自由决定桌面图标的显示方式
+      </div>
+
+      <div style="
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        gap:12px;
+      ">
+        <div>
+          <div style="font-size:14px;color:#444;font-weight:600;">
+            显示 App 名称
+          </div>
+          <div style="font-size:11px;color:#aaa;margin-top:4px;">
+            关闭后桌面只显示应用图标
+          </div>
+        </div>
+
+        <label style="
+          position:relative;
+          width:48px;
+          height:28px;
+          flex-shrink:0;
+          display:inline-block;
+        ">
+          <input
+            type="checkbox"
+            id="appNameToggle"
+            checked
+            onchange="updateAppNameVisibility(this.checked)"
+            style="
+              opacity:0;
+              width:0;
+              height:0;
+            "
+          >
+          <span style="
+            position:absolute;
+            inset:0;
+            border-radius:30px;
+            background:#dedbd9;
+            transition:.25s;
+            cursor:pointer;
+          "></span>
+          <span style="
+            position:absolute;
+            width:22px;
+            height:22px;
+            left:3px;
+            top:3px;
+            border-radius:50%;
+            background:white;
+            box-shadow:0 1px 4px rgba(0,0,0,.15);
+            transition:.25s;
+            pointer-events:none;
+          "></span>
+        </label>
+      </div>
+
+      <style>
+        #appNameToggle:checked + span {
+          background:#d9b7c2 !important;
+        }
+        #appNameToggle:checked + span + span {
+          transform:translateX(20px);
+        }
+      </style>
+
+    </div>
+
+
+    <!-- =========================
+         锁屏壁纸
+    ========================== -->
+
+    <div style="
+      background:white;
+      border-radius:22px;
+      padding:18px;
+      margin-bottom:15px;
+      box-shadow:0 3px 15px rgba(0,0,0,.035);
+    ">
+      <div style="font-size:16px;font-weight:650;color:#454040;">
+        锁屏壁纸
+      </div>
+      <div style="font-size:12px;color:#aaa;margin:5px 0 14px;">
+        选择一张喜欢的图片作为锁屏背景
+      </div>
+
+      <div
+        class="avatar-uploader"
+        style="
+          width:100%;
+          height:175px;
+          border-radius:17px;
+          overflow:hidden;
+          background:#f7f3f2;
+          border:1px dashed #e8dfe0;
+        "
+        onclick="document.getElementById('lockWpInput').click()"
+      >
+        <img id="lockWpPreview" src="" style="display:none;">
+        <span id="lockWpPlaceholder" style="color:#aaa;">
+          ＋ 点击选择锁屏壁纸
+        </span>
+      </div>
+
+      <input
+        type="file"
+        id="lockWpInput"
+        accept="image/*"
+        style="display:none;"
+        onchange="uploadLockWallpaper(event)"
+      >
+
+      <button
+        class="delete-btn"
+        style="width:100%;margin:12px 0 0;padding:11px;border-radius:13px;"
+        onclick="resetLockWallpaper()"
+      >
+        恢复默认锁屏
+      </button>
+    </div>
+
+
+    <!-- =========================
+         桌面壁纸
+    ========================== -->
+
+    <div style="
+      background:white;
+      border-radius:22px;
+      padding:18px;
+      margin-bottom:15px;
+      box-shadow:0 3px 15px rgba(0,0,0,.035);
+    ">
+      <div style="font-size:16px;font-weight:650;color:#454040;">
+        桌面壁纸
+      </div>
+      <div style="font-size:12px;color:#aaa;margin:5px 0 14px;">
+        为你的桌面换一张新背景
+      </div>
+
+      <div
+        class="avatar-uploader"
+        style="
+          width:100%;
+          height:175px;
+          border-radius:17px;
+          overflow:hidden;
+          background:#f7f3f2;
+          border:1px dashed #e8dfe0;
+        "
+        onclick="document.getElementById('wallpaperInput').click()"
+      >
+        <img id="wallpaperPreview" src="" style="display:none;">
+        <span id="wallpaperPlaceholder" style="color:#aaa;">
+          ＋ 点击选择桌面壁纸
+        </span>
+      </div>
+
+      <input
+        type="file"
+        id="wallpaperInput"
+        accept="image/*"
+        style="display:none;"
+        onchange="uploadThemeWallpaper(event)"
+      >
+
+      <button
+        class="delete-btn"
+        style="width:100%;margin:12px 0 0;padding:11px;border-radius:13px;"
+        onclick="resetThemeWallpaper()"
+      >
+        恢复默认桌面
+      </button>
+    </div>
+
+
+    <!-- =========================
+         全局字体
+    ========================== -->
+
+    <div style="
+      background:white;
+      border-radius:22px;
+      padding:18px;
+      margin-bottom:15px;
+      box-shadow:0 3px 15px rgba(0,0,0,.035);
+    ">
+      <div style="font-size:16px;font-weight:650;color:#454040;">
+        全局字体
+      </div>
+
+      <div
+        id="currentFontName"
+        style="font-size:12px;color:#aaa;margin:10px 0 13px;"
+      >
+        当前字体：默认系统字体
+      </div>
+
+      <input
+        type="file"
+        id="fontInput"
+        accept=".ttf,.otf,.woff,.woff2"
+        onchange="uploadThemeFont(event)"
+        style="width:100%;font-size:13px;color:#888;"
+      >
+
+      <div style="font-size:11px;color:#bbb;margin-top:9px;">
+        支持 TTF、OTF、WOFF、WOFF2 格式
+      </div>
+
+      <button
+        class="delete-btn"
+        style="width:100%;margin:13px 0 0;padding:11px;border-radius:13px;"
+        onclick="resetThemeFont()"
+      >
+        恢复默认字体
+      </button>
+    </div>
+
+
+    <!-- =========================
+         自定义应用图标
+    ========================== -->
+
+    <div style="
+      background:white;
+      border-radius:22px;
+      padding:18px;
+      margin-bottom:15px;
+      box-shadow:0 3px 15px rgba(0,0,0,.035);
+    ">
+      <div style="font-size:16px;font-weight:650;color:#454040;">
+        自定义应用图标
+      </div>
+      <div style="font-size:12px;color:#aaa;margin:5px 0 17px;">
+        点击图标即可替换为自己的图片
+      </div>
+
+      <div class="icon-list-grid">
+
+        <div class="icon-edit-item" onclick="document.getElementById('iconInputWechat').click()">
+          <div class="icon-preview bg-wechat" id="edit-icon-wechat">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+          </div>
+          <span>聊天</span>
+          <input type="file" id="iconInputWechat" accept="image/*" style="display:none;" onchange="uploadThemeIcon('wechat', event)">
+        </div>
+
+        <div class="icon-edit-item" onclick="document.getElementById('iconInputWorldbook').click()">
+          <div class="icon-preview bg-worldbook" id="edit-icon-worldbook">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            </svg>
+          </div>
+          <span>设定</span>
+          <input type="file" id="iconInputWorldbook" accept="image/*" style="display:none;" onchange="uploadThemeIcon('worldbook', event)">
+        </div>
+
+        <div class="icon-edit-item" onclick="document.getElementById('iconInputTheme').click()">
+          <div class="icon-preview bg-theme" id="edit-icon-theme">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="13.5" cy="6.5" r=".5" fill="white"/>
+              <circle cx="17.5" cy="10.5" r=".5" fill="white"/>
+              <circle cx="8.5" cy="7.5" r=".5" fill="white"/>
+              <circle cx="6.5" cy="12.5" r=".5" fill="white"/>
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+            </svg>
+          </div>
+          <span>美化</span>
+          <input type="file" id="iconInputTheme" accept="image/*" style="display:none;" onchange="uploadThemeIcon('theme', event)">
+        </div>
+
+        <div class="icon-edit-item" onclick="document.getElementById('iconInputSettings').click()">
+          <div class="icon-preview bg-settings" id="edit-icon-settings">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </div>
+          <span>设置</span>
+          <input type="file" id="iconInputSettings" accept="image/*" style="display:none;" onchange="uploadThemeIcon('settings', event)">
+        </div>
+
+      </div>
+
+      <button
+        class="delete-btn"
+        style="width:100%;margin:17px 0 0;padding:11px;border-radius:13px;"
+        onclick="resetThemeIcons()"
+      >
+        恢复全部默认图标
+      </button>
+    </div>
+
+
+    <!-- =========================
+         恢复设置
+    ========================== -->
+
+    <div style="
+      background:white;
+      border-radius:22px;
+      padding:17px;
+      margin-bottom:20px;
+      box-shadow:0 3px 15px rgba(0,0,0,.035);
+    ">
+      <div style="font-size:14px;font-weight:600;color:#555;">
+        全局美化
+      </div>
+      <div style="font-size:11px;color:#aaa;margin-top:5px;">
+        恢复时钟、图标颜色和桌面名称显示设置
+      </div>
+      <button
+        class="delete-btn"
+        style="width:100%;margin:13px 0 0;padding:11px;border-radius:13px;"
+        onclick="resetGlobalAppearance()"
+      >
+        恢复默认美化设置
+      </button>
+    </div>
+
   </div>
+</div>
+
 
     <div id="wechatView" class="view">
     <div class="nav-bar">
