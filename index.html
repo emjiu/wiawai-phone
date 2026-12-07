@@ -90,26 +90,6 @@
       <div class="form-group"><label>全局字体</label><div style="font-size:13px; color:#555; margin-bottom: 5px;" id="currentFontName">当前字体: 默认系统字体</div><input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" onchange="uploadThemeFont(event)" style="font-size: 14px;"><div style="font-size:12px; color:#000; margin-top:4px; line-height: 1.4;">已启用高性能数据库，支持任意大小字体。</div><button class="delete-btn" style="padding: 8px 12px; font-size: 14px;" onclick="resetThemeFont()">恢复默认字体</button></div><hr style="border:0; border-top:1px dashed #e5e5e5;">
       <div class="form-group">
         <label>自定义应用图标</label>
-        <hr style="border:0; border-top:1px dashed #e5e5e5;">
-<div class="form-group">
-  <label>锁屏文字颜色</label>
-  <input type="color" id="lockTextColor">
-</div>
-<div class="form-group">
-  <label>锁屏解锁图标颜色</label>
-  <input type="color" id="lockIconColor">
-</div>
-        <hr style="border:0; border-top:1px dashed #e5e5e5;">
-<div class="form-group">
-  <label>锁屏文字颜色</label>
-  <input type="color" id="lockTextColor">
-  <button class="delete-btn" style="margin-top:8px;padding:6px 10px;font-size:14px;" onclick="resetLockTextColor()">恢复默认</button>
-</div>
-<div class="form-group">
-  <label>锁屏解锁图标颜色</label>
-  <input type="color" id="lockIconColor">
-  <button class="delete-btn" style="margin-top:8px;padding:6px 10px;font-size:14px;" onclick="resetLockIconColor()">恢复默认</button>
-</div>
         <div style="font-size:12px; color:#888; margin-bottom: 8px;">点击下方图标即可替换图片：</div>
         <div class="icon-list-grid">
           <div class="icon-edit-item" onclick="document.getElementById('iconInputWechat').click()"><div class="icon-preview bg-wechat" id="edit-icon-wechat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div><span>聊天</span><input type="file" id="iconInputWechat" accept="image/*" style="display:none;" onchange="uploadThemeIcon('wechat', event)"></div>
