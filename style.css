@@ -951,3 +951,23 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
     transform: translateX(310%);
   }
 }
+
+/* =================================
+   OnceTalk 修复编辑组件输入时屏幕自动放大
+================================= */
+
+input,
+textarea,
+select {
+  font-size: 16px !important;
+}
+
+/* 防止编辑组件输入框触发 iOS 自动缩放 */
+.widget-editor input,
+.widget-editor textarea,
+.widget-editor select,
+.widget-edit input,
+.widget-edit textarea,
+.widget-edit select {
+  font-size: 16px !important;
+}
